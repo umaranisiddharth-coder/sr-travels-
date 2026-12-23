@@ -1,0 +1,45 @@
+﻿{% extends "base.html" %}
+{% block title %}Bulk Import - Admin{% endblock %}
+{% block extra_css %}
+<style>
+    .sidebar{background:#1a1a2e;min-height:calc(100vh - 56px);padding:1rem 0;}
+    .sidebar a{color:#ccc;display:block;padding:.6rem 1.2rem;text-decoration:none;}
+    .sidebar a:hover,.sidebar a.active{background:#d32f2f;color:#fff;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="container-fluid p-0">
+  <div class="row g-0">
+    {% include 'admin/_sidebar.html' %}
+    <div class="col-md-10 p-4">
+      <div class="d-flex align-items-center gap-3 mb-4">
+        <a href="{{ url_for('admin.buses') }}" class="btn btn-outline-secondary btn-sm">&#8592; Back</a>
+        <h4 class="fw-bold mb-0">Bulk Import Buses</h4>
+      </div>
+      <div class="col-md-7">
+        <div class="card shadow-sm border-0 rounded-4">
+          <div class="card-body p-4">
+            <div class="alert alert-info small">
+              <i class="fas fa-info-circle me-1"></i>
+              Upload a CSV file with columns: <code>bus_number, bus_name, operator_name, bus_type, total_seats, amenities, rating</code>
+              <br>
+              <a href="{{ url_for('bulk_import.bus_template') }}" class="alert-link">
+                <i class="fas fa-download me-1"></i>Download template CSV
+              </a>
+            </div>
+            <form method="POST" enctype="multipart/form-data">
+              <div class="mb-3">
+                <label class="form-label fw-semibold">CSV File</label>
+                <input type="file" name="csv_file" class="form-control" accept=".csv" required>
+              </div>
+              <button type="submit" class="btn btn-danger px-4">
+                <i class="fas fa-upload me-2"></i>Import Buses
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

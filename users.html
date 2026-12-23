@@ -1,0 +1,57 @@
+﻿{% extends "base.html" %}
+{% block title %}Manage Users - Admin{% endblock %}
+{% block extra_css %}
+<style>
+    .sidebar{background:#1a1a2e;min-height:calc(100vh - 56px);padding:1rem 0;}
+    .sidebar a{color:#ccc;display:block;padding:.6rem 1.2rem;text-decoration:none;}
+    .sidebar a:hover,.sidebar a.active{background:#d32f2f;color:#fff;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="container-fluid p-0">
+  <div class="row g-0">
+    {% include 'admin/_sidebar.html' %}
+    <div class="col-md-10 p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="fw-bold mb-0">Users <span class="badge bg-secondary">{{ users.total }}</span></h4>
+      </div>
+      <form method="GET" class="row g-2 mb-3">
+        <div class="col-md-4">
+          <input type="text" name="q" class="form-control" placeholder="Search name / email..." value="{{ q }}">
+        </div>
+        <div class="col-auto">
+          <button type="submit" class="btn btn-outline-danger">Search</button>
+          <a href="{{ url_for('admin.users') }}" class="btn btn-outline-secondary ms-1">Clear</a>
+        </div>
+      </form>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small">
+          <thead class="table-dark">
+            <tr><th>Name</th><th>Email</th><th>Phone</th><th>Type</th><th>Status</th><th>Joined</th></tr>
+          </thead>
+          <tbody>
+            {% for user in users.items %}
+            <tr>
+              <td class="fw-semibold">{{ user.full_name }}</td>
+              <td>{{ user.email }}</td>
+              <td>{{ user.phone or '—' }}</td>
+              <td><span class="badge bg-{% if user.user_type=='admin' %}danger{% else %}primary{% endif %}">{{ user.user_type|title }}</span></td>
+              <td><span class="badge bg-{% if user.status=='active' %}success{% else %}secondary{% endif %}">{{ user.status|title }}</span></td>
+              <td>{{ user.created_at.strftime('%d %b %Y') if user.created_at else '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if users.pages > 1 %}
+      <nav><ul class="pagination pagination-sm">
+        {% for p in users.iter_pages(left_edge=1,right_edge=1,left_current=2,right_current=2) %}
+          {% if p %}<li class="page-item {% if p==users.page %}active{% endif %}"><a class="page-link" href="?page={{ p }}&q={{ q }}">{{ p }}</a></li>
+          {% else %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+        {% endfor %}
+      </ul></nav>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

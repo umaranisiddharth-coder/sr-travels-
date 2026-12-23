@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Hotel Booking Confirmed - SR Travels{% endblock %}
+{% block extra_css %}
+<style>
+    .confetti-bar { height: 5px; background: linear-gradient(90deg,#d32f2f,#ffc107,#4caf50,#2196f3,#d32f2f); }
+    .detail-row { display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid #f0f0f0; }
+    .detail-row:last-child { border-bottom: none; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="confetti-bar"></div>
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow border-0 rounded-4">
+                <div class="card-header bg-danger text-white rounded-top-4 py-3 text-center">
+                    <div style="font-size:2rem;">🏨</div>
+                    <h5 class="mb-0 fw-bold">Hotel Booking Confirmed!</h5>
+                </div>
+                <div class="card-body p-4">
+
+                    {% set h = booking.hotel %}
+
+                    {% if h and h.image_url %}
+                    <div class="mb-3 text-center">
+                        {% if h.image_url.startswith('http') %}
+                            <img src="{{ h.image_url }}" class="rounded-3 w-100"
+                                 style="height:160px;object-fit:cover;" alt="{{ h.hotel_name }}">
+                        {% else %}
+                            <img src="{{ url_for('static', filename='uploads/hotels/' ~ h.image_url) }}"
+                                 class="rounded-3 w-100" style="height:160px;object-fit:cover;"
+                                 alt="{{ h.hotel_name }}" onerror="this.style.display='none'">
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    <div class="detail-row">
+                        <span class="text-muted">Booking ID</span>
+                        <span class="fw-bold text-danger">{{ booking.booking_id }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="text-muted">Hotel</span>
+                        <span class="fw-semibold">{{ h.hotel_name if h else '—' }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="text-muted">City</span>
+                        <span>{{ h.city if h else '—' }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="text-muted">Check-in</span>
+                        <span class="fw-semibold">{{ booking.check_in }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="text-muted">Check-out</span>
+                        <span class="fw-semibold">{{ booking.check_out }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="text-muted">Guests</span>
+                        <span>{{ booking.guests }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="text-muted">Room Type</span>
+                        <span class="text-capitalize">{{ booking.room_type }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="text-muted">Total Amount</span>
+                        <span class="fw-bold text-success">₹{{ booking.total_amount }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="text-muted">Status</span>
+                        <span class="badge bg-{% if booking.booking_status=='confirmed' %}success{% elif booking.booking_status=='cancelled' %}danger{% else %}warning{% endif %}">
+                            {{ booking.booking_status|title }}
+                        </span>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-4 flex-wrap">
+                        <a href="{{ url_for('hotels.index') }}" class="btn btn-outline-danger">
+                            <i class="fas fa-hotel me-1"></i>More Hotels
+                        </a>
+                        <a href="{{ url_for('user.dashboard') }}" class="btn btn-outline-secondary">
+                            My Dashboard
+                        </a>
+                        {% if booking.payment_status == 'pending' %}
+                        <a href="{{ url_for('hotels.payment', booking_id=booking.id) }}"
+                           class="btn btn-danger fw-semibold">
+                            <i class="fas fa-credit-card me-1"></i>Pay Now
+                        </a>
+                        {% endif %}
+                        <a href="{{ url_for('buses.search') }}" class="btn btn-danger">
+                            <i class="fas fa-bus me-1"></i>Book a Bus
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

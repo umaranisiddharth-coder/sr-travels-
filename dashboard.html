@@ -1,0 +1,184 @@
+﻿{% extends "base.html" %}
+{% block title %}Admin Dashboard - SR Travels{% endblock %}
+{% block extra_css %}
+<style>
+    .sidebar { background: #1a1a2e; min-height: calc(100vh - 56px); padding: 1rem 0; }
+    .sidebar a { color: #ccc; display: block; padding: 0.6rem 1.2rem; text-decoration: none; font-size: 0.9rem; }
+    .sidebar a:hover, .sidebar a.active { background: #d32f2f; color: #fff; }
+    .stat-card { border-radius: 14px; padding: 1.4rem; color: #fff; position: relative; overflow: hidden; }
+    .stat-card .icon { position: absolute; right: 1rem; top: 1rem; font-size: 2.5rem; opacity: 0.2; }
+    .stat-card .stat-num { font-size: 2rem; font-weight: 800; }
+    .stat-card .stat-sub { font-size: 0.8rem; opacity: 0.85; margin-top: 2px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container-fluid p-0">
+  <div class="row g-0">
+
+    <!-- Sidebar -->
+    <div class="col-md-2 sidebar d-none d-md-block">
+      <div class="text-white px-3 py-3 fw-bold" style="font-size:1rem;">🚌 Admin Panel</div>
+      <a href="{{ url_for('admin.dashboard') }}" class="active"><i class="fas fa-tachometer-alt me-2"></i>Dashboard</a>
+      <a href="{{ url_for('admin.buses') }}"><i class="fas fa-bus me-2"></i>Buses</a>
+      <a href="{{ url_for('admin.routes') }}"><i class="fas fa-route me-2"></i>Routes</a>
+      <a href="{{ url_for('admin.bookings') }}"><i class="fas fa-ticket-alt me-2"></i>Bookings</a>
+      <a href="{{ url_for('admin.users') }}"><i class="fas fa-users me-2"></i>Users</a>
+      <a href="{{ url_for('admin.reports') }}"><i class="fas fa-chart-bar me-2"></i>Reports</a>
+      <a href="{{ url_for('tracking.index') }}"><i class="fas fa-map-marker-alt me-2"></i>Live Tracking</a>
+      <a href="{{ url_for('auth.logout') }}" style="margin-top:2rem;border-top:1px solid #333;padding-top:0.8rem;">
+        <i class="fas fa-sign-out-alt me-2"></i>Logout</a>
+    </div>
+
+    <!-- Main -->
+    <div class="col-md-10 p-4">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h4 class="fw-bold mb-0">Dashboard</h4>
+          <div class="text-muted small">Welcome back, {{ current_user.full_name }}</div>
+        </div>
+        <div class="text-muted small">{{ now }}</div>
+      </div>
+
+      <!-- Stats row 1 -->
+      <div class="row g-3 mb-3">
+        <div class="col-6 col-md-3">
+          <div class="stat-card bg-danger">
+            <i class="fas fa-ticket-alt icon"></i>
+            <div class="stat-num">{{ stats.total_bookings }}</div>
+            <div>Total Bookings</div>
+            <div class="stat-sub">Today: {{ stats.today_bookings }}</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card bg-success">
+            <i class="fas fa-rupee-sign icon"></i>
+            <div class="stat-num">&#8377;{{ "%.0f"|format(stats.total_revenue) }}</div>
+            <div>Total Revenue</div>
+            <div class="stat-sub">Today: &#8377;{{ "%.0f"|format(stats.today_revenue) }}</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card bg-info">
+            <i class="fas fa-users icon"></i>
+            <div class="stat-num">{{ stats.total_users }}</div>
+            <div>Registered Users</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card bg-warning text-dark">
+            <i class="fas fa-clock icon" style="color:#333;"></i>
+            <div class="stat-num">{{ stats.pending_bookings }}</div>
+            <div>Pending Bookings</div>
+            <div class="stat-sub">Failed payments: {{ stats.failed_payments }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats row 2 -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="stat-card" style="background:#6f42c1;">
+            <i class="fas fa-bus icon"></i>
+            <div class="stat-num">{{ stats.total_buses }}</div>
+            <div>Active Buses</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card" style="background:#fd7e14;">
+            <i class="fas fa-route icon"></i>
+            <div class="stat-num">{{ stats.total_routes }}</div>
+            <div>Total Routes</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card" style="background:#0dcaf0;">
+            <i class="fas fa-city icon"></i>
+            <div class="stat-num">{{ stats.total_cities }}</div>
+            <div>Cities Covered</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="row g-2 mb-4">
+        <div class="col-auto"><a href="{{ url_for('admin.add_bus') }}" class="btn btn-outline-danger btn-sm"><i class="fas fa-plus me-1"></i>Add Bus</a></div>
+        <div class="col-auto"><a href="{{ url_for('admin.add_route') }}" class="btn btn-outline-primary btn-sm"><i class="fas fa-plus me-1"></i>Add Route</a></div>
+        <div class="col-auto"><a href="{{ url_for('admin.bookings') }}" class="btn btn-outline-warning btn-sm"><i class="fas fa-list me-1"></i>All Bookings</a></div>
+        <div class="col-auto"><a href="{{ url_for('admin.reports') }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-chart-bar me-1"></i>Reports</a></div>
+      </div>
+
+      <!-- Revenue Chart -->
+      <div class="card shadow-sm border-0 rounded-3 mb-4">
+        <div class="card-body">
+          <h6 class="fw-bold mb-3">Monthly Revenue — Last 12 Months</h6>
+          <canvas id="revenueChart" height="70"></canvas>
+        </div>
+      </div>
+
+      <!-- Recent Bookings -->
+      <div class="card shadow-sm border-0 rounded-3">
+        <div class="card-body">
+          <div class="d-flex justify-content-between mb-3">
+            <h6 class="fw-bold mb-0">Recent Bookings</h6>
+            <a href="{{ url_for('admin.bookings') }}" class="btn btn-sm btn-outline-danger">View All</a>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle small">
+              <thead class="table-light">
+                <tr><th>Booking ID</th><th>User</th><th>Route</th><th>Amount</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                {% for b in recent_bookings %}
+                <tr>
+                  <td class="fw-semibold">{{ b.booking_id }}</td>
+                  <td>{{ b._user.full_name if b._user else 'N/A' }}</td>
+                  <td>{{ b._route.from_city ~ ' → ' ~ b._route.to_city if b._route else '—' }}</td>
+                  <td class="text-danger fw-bold">&#8377;{{ b.total_amount }}</td>
+                  <td>
+                    <span class="badge bg-{% if b.booking_status=='confirmed' %}success{% elif b.booking_status=='cancelled' %}danger{% else %}warning{% endif %}">
+                      {{ b.booking_status|title }}
+                    </span>
+                  </td>
+                </tr>
+                {% endfor %}
+                {% if not recent_bookings %}
+                <tr><td colspan="5" class="text-center text-muted py-3">No bookings yet</td></tr>
+                {% endif %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  const labels   = {{ monthly_labels | tojson }};
+  const revenues = {{ monthly_revenues | tojson }};
+  const bookings = {{ monthly_bookings | tojson }};
+  new Chart(document.getElementById('revenueChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Revenue ( ? )', data : revenues, backgroundColor: 'rgba(211,47,47,0.7)',
+          borderColor: '#d32f2f', borderWidth: 1, yAxisID: 'y' },
+        { label: 'Bookings', data: bookings, type: 'line',
+          borderColor: '#2196f3', backgroundColor: 'rgba(33,150,243,0.1)',
+          fill: true, tension: 0.4, yAxisID: 'y1' }
+      ]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        y:  { position: 'left',  title: { display: true, text: 'Revenue ( ? )' } },
+        y1 : { position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Bookings' } }
+      }
+    }
+  });
+</script>
+{% endblock %}

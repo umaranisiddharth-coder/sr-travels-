@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Add Hotel - Admin{% endblock %}
+{% block extra_css %}
+<style>
+    .sidebar{background:#1a1a2e;min-height:calc(100vh - 56px);padding:1rem 0;}
+    .sidebar a{color:#ccc;display:block;padding:.6rem 1.2rem;text-decoration:none;}
+    .sidebar a:hover,.sidebar a.active{background:#d32f2f;color:#fff;}
+    .img-preview{width:220px;height:150px;object-fit:cover;border-radius:10px;display:none;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="container-fluid p-0">
+  <div class="row g-0">
+    {% include 'admin/_sidebar.html' %}
+    <div class="col-md-10 p-4">
+      <div class="d-flex align-items-center gap-3 mb-4">
+        <a href="{{ url_for('admin.hotels') }}" class="btn btn-outline-secondary btn-sm">← Back</a>
+        <h4 class="fw-bold mb-0">Add New Hotel</h4>
+      </div>
+      <div class="col-md-8">
+        <div class="card shadow-sm border-0 rounded-4">
+          <div class="card-body p-4">
+            <form method="POST" enctype="multipart/form-data">
+              <div class="row g-3">
+                <div class="col-md-8">
+                  <label class="form-label fw-semibold">Hotel Name <span class="text-danger">*</span></label>
+                  <input type="text" name="hotel_name" class="form-control" required>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label fw-semibold">City <span class="text-danger">*</span></label>
+                  <input type="text" name="city" class="form-control" required>
+                </div>
+                <div class="col-12">
+                  <label class="form-label fw-semibold">Address</label>
+                  <input type="text" name="address" class="form-control">
+                </div>
+                <div class="col-12">
+                  <label class="form-label fw-semibold">Description</label>
+                  <textarea name="description" class="form-control" rows="3"></textarea>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label fw-semibold">Star Rating</label>
+                  <select name="star_rating" class="form-select">
+                    {% for s in [1,2,3,4,5] %}
+                    <option value="{{ s }}" {% if s==3 %}selected{% endif %}>{{ s }} Star</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label fw-semibold">Rating (1-5)</label>
+                  <input type="number" name="rating" class="form-control" step="0.1" min="1" max="5" value="4.0">
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label fw-semibold">Price/Night (₹)</label>
+                  <input type="number" name="min_price" class="form-control" step="0.01" required>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label fw-semibold">Total Reviews</label>
+                  <input type="number" name="total_reviews" class="form-control" value="0">
+                </div>
+                <div class="col-12">
+                  <label class="form-label fw-semibold">Amenities</label>
+                  <input type="text" name="amenities" class="form-control" placeholder="Pool, Spa, Gym, WiFi, Restaurant">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label fw-semibold">Status</label>
+                  <select name="status" class="form-select">
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="featured" id="featured" value="1">
+                    <label class="form-check-label fw-semibold" for="featured">Featured on Homepage</label>
+                  </div>
+                </div>
+                <div class="col-12">
+                  <label class="form-label fw-semibold">Hotel Image</label>
+                  <div class="mb-2">
+                    <label class="form-label small fw-semibold text-muted">
+                      <i class="fas fa-upload me-1"></i>Upload image (JPG/PNG/WebP)
+                    </label>
+                    <input type="file" name="image" class="form-control" accept="image/*"
+                           onchange="previewUpload(this)">
+                  </div>
+                  <div class="mb-2">
+                    <label class="form-label small fw-semibold text-muted">
+                      <i class="fas fa-link me-1"></i>Or paste image URL
+                    </label>
+                    <div class="input-group">
+                      <input type="url" name="image_url_input" id="url-input"
+                             class="form-control" placeholder="https://images.unsplash.com/...">
+                      <button type="button" class="btn btn-outline-secondary" onclick="previewUrl()">
+                        <i class="fas fa-eye me-1"></i>Preview
+                      </button>
+                    </div>
+                  </div>
+                  <img id="img-preview" class="rounded-3 mt-2"
+                       style="display:none;width:300px;height:180px;object-fit:cover;" alt="Preview">
+                  <div class="form-text">Max 5MB for uploads. Any HTTPS image URL also works.</div>
+                </div>
+                <div class="col-12 pt-2">
+                  <button type="submit" class="btn btn-danger px-4">
+                    <i class="fas fa-plus me-2"></i>Add Hotel
+                  </button>
+                  <a href="{{ url_for('admin.hotels') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function previewUpload(input) {
+    const preview = document.getElementById('img-preview');
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => {
+            preview.src = e.target.result;
+            preview.style.display = 'block';
+            document.getElementById('url-input').value = '';
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+function previewUrl() {
+    const url = document.getElementById('url-input').value.trim();
+    const preview = document.getElementById('img-preview');
+    if (url) {
+        preview.src = url;
+        preview.style.display = 'block';
+        preview.onerror = () => {
+            preview.style.display = 'none';
+            alert('Could not load image. Check the URL.');
+        };
+    }
+}
+</script>
+{% endblock %}

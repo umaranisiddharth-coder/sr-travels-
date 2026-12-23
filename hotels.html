@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Manage Hotels - Admin{% endblock %}
+{% block extra_css %}
+<style>
+    .sidebar{background:#1a1a2e;min-height:calc(100vh - 56px);padding:1rem 0;}
+    .sidebar a{color:#ccc;display:block;padding:.6rem 1.2rem;text-decoration:none;}
+    .sidebar a:hover,.sidebar a.active{background:#d32f2f;color:#fff;}
+    .hotel-img{width:70px;height:50px;object-fit:cover;border-radius:6px;background:#eee;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="container-fluid p-0">
+  <div class="row g-0">
+    {% include 'admin/_sidebar.html' %}
+    <div class="col-md-10 p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="fw-bold mb-0">Hotels <span class="badge bg-secondary">{{ hotels.total }}</span></h4>
+        <a href="{{ url_for('admin.add_hotel') }}" class="btn btn-danger">
+          <i class="fas fa-plus me-1"></i>Add Hotel
+        </a>
+      </div>
+      <form method="GET" class="row g-2 mb-3">
+        <div class="col-md-4">
+          <input type="text" name="q" class="form-control" placeholder="Search hotel / city..." value="{{ q }}">
+        </div>
+        <div class="col-auto">
+          <button type="submit" class="btn btn-outline-danger">Search</button>
+          <a href="{{ url_for('admin.hotels') }}" class="btn btn-outline-secondary ms-1">Clear</a>
+        </div>
+      </form>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small">
+          <thead class="table-dark">
+            <tr><th>Image</th><th>Hotel Name</th><th>City</th><th>Stars</th><th>Rating</th><th>Price/Night</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            {% for hotel in hotels.items %}
+            <tr>
+              <td>
+                {% if hotel.image_url %}
+                  <img src="{{ url_for('static', filename='uploads/hotels/' ~ hotel.image_url) }}"
+                       class="hotel-img" alt="{{ hotel.hotel_name }}">
+                {% else %}
+                  <div class="hotel-img d-flex align-items-center justify-content-center bg-light text-muted">
+                    <i class="fas fa-hotel"></i>
+                  </div>
+                {% endif %}
+              </td>
+              <td class="fw-semibold">{{ hotel.hotel_name }}</td>
+              <td>{{ hotel.city }}</td>
+              <td>{% for i in range(hotel.star_rating) %}<span class="text-warning">★</span>{% endfor %}</td>
+              <td>{{ hotel.rating }}</td>
+              <td class="text-danger fw-bold">₹{{ hotel.min_price }}</td>
+              <td><span class="badge bg-{% if hotel.status=='active' %}success{% else %}secondary{% endif %}">{{ hotel.status|title }}</span></td>
+              <td>
+                <a href="{{ url_for('admin.edit_hotel', hotel_id=hotel.id) }}"
+                   class="btn btn-sm btn-outline-primary me-1"><i class="fas fa-edit"></i></a>
+                <form method="POST" action="{{ url_for('admin.delete_hotel', hotel_id=hotel.id) }}"
+                      class="d-inline" onsubmit="return confirm('Delete {{ hotel.hotel_name }}?')">
+                  <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if hotels.pages > 1 %}
+      <nav><ul class="pagination pagination-sm">
+        {% for p in hotels.iter_pages(left_edge=1,right_edge=1,left_current=2,right_current=2) %}
+          {% if p %}
+            <li class="page-item {% if p==hotels.page %}active{% endif %}">
+              <a class="page-link" href="?page={{ p }}&q={{ q }}">{{ p }}</a>
+            </li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">…</span></li>
+          {% endif %}
+        {% endfor %}
+      </ul></nav>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

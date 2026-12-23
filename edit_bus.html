@@ -1,0 +1,166 @@
+﻿{% extends "base.html" %}
+{% block title %}Edit Bus - Admin{% endblock %}
+{% block extra_css %}
+<style>
+    .sidebar{background:#1a1a2e;min-height:calc(100vh - 56px);padding:1rem 0;}
+    .sidebar a{color:#ccc;display:block;padding:.6rem 1.2rem;text-decoration:none;}
+    .sidebar a:hover,.sidebar a.active{background:#d32f2f;color:#fff;}
+    .bus-img-current{width:200px;height:130px;object-fit:cover;border-radius:10px;}
+    .img-preview{width:200px;height:130px;object-fit:cover;border-radius:10px;display:none;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="container-fluid p-0">
+  <div class="row g-0">
+    {% include 'admin/_sidebar.html' %}
+    <div class="col-md-10 p-4">
+      <div class="d-flex align-items-center gap-3 mb-4">
+        <a href="{{ url_for('admin.buses') }}" class="btn btn-outline-secondary btn-sm">← Back</a>
+        <h4 class="fw-bold mb-0">Edit Bus — {{ bus.bus_number }}</h4>
+      </div>
+      <div class="row">
+        <div class="col-md-8">
+          <div class="card shadow-sm border-0 rounded-4">
+            <div class="card-body p-4">
+              <form method="POST" enctype="multipart/form-data">
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Bus Number</label>
+                    <input type="text" class="form-control" value="{{ bus.bus_number }}" disabled>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Bus Name <span class="text-danger">*</span></label>
+                    <input type="text" name="bus_name" class="form-control" value="{{ bus.bus_name }}" required>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Operator Name</label>
+                    <input type="text" name="operator_name" class="form-control" value="{{ bus.operator_name or '' }}">
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label fw-semibold">Bus Type</label>
+                    <select name="bus_type" class="form-select">
+                      <option value="seater" {% if bus.bus_type=='seater' %}selected{% endif %}>Seater</option>
+                      <option value="sleeper" {% if bus.bus_type=='sleeper' %}selected{% endif %}>Sleeper</option>
+                    </select>
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label fw-semibold">Total Seats</label>
+                    <input type="number" name="total_seats" class="form-control" value="{{ bus.total_seats }}" required>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Amenities</label>
+                    <input type="text" name="amenities" class="form-control" value="{{ bus.amenities or '' }}">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Facilities</label>
+                    <input type="text" name="facilities" class="form-control" value="{{ bus.facilities or '' }}">
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label fw-semibold">Rating</label>
+                    <input type="number" name="rating" class="form-control" step="0.1" min="1" max="5" value="{{ bus.rating }}">
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label fw-semibold">Status</label>
+                    <select name="status" class="form-select">
+                      <option value="active" {% if bus.status=='active' %}selected{% endif %}>Active</option>
+                      <option value="inactive" {% if bus.status=='inactive' %}selected{% endif %}>Inactive</option>
+                      <option value="maintenance" {% if bus.status=='maintenance' %}selected{% endif %}>Maintenance</option>
+                    </select>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label fw-semibold">Bus Image</label>
+
+                    <!-- Current image -->
+                    {% if bus.image %}
+                    <div class="mb-3">
+                        <img id="current-bus-img"
+                             src="{{ url_for('static', filename='uploads/buses/' ~ bus.image) }}"
+                             class="rounded-3" style="width:300px;height:180px;object-fit:cover;"
+                             alt="{{ bus.bus_name }}"
+                             onerror="this.src='https://picsum.photos/id/{{ (bus.id % 50) + 10 }}/300/180'">
+                        <div class="text-muted small mt-1">Current image</div>
+                    </div>
+                    {% else %}
+                    <div class="mb-3">
+                        <img id="current-bus-img"
+                             src="https://picsum.photos/id/{{ (bus.id % 50) + 10 }}/300/180"
+                             class="rounded-3" style="width:300px;height:180px;object-fit:cover;"
+                             alt="{{ bus.bus_name }}">
+                        <div class="text-muted small mt-1">Auto-generated image (upload to replace)</div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Option 1: Upload file -->
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold text-muted">
+                            <i class="fas fa-upload me-1"></i>Upload new image (JPG/PNG/WebP)
+                        </label>
+                        <input type="file" name="image" class="form-control" accept="image/*"
+                               onchange="previewUpload(this)">
+                    </div>
+
+                    <!-- Option 2: Paste URL -->
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold text-muted">
+                            <i class="fas fa-link me-1"></i>Or paste image URL
+                        </label>
+                        <div class="input-group">
+                            <input type="url" name="image_url_input" id="bus-url-input"
+                                   class="form-control" placeholder="https://...">
+                            <button type="button" class="btn btn-outline-secondary"
+                                    onclick="previewUrl()">
+                                <i class="fas fa-eye me-1"></i>Preview
+                            </button>
+                        </div>
+                        <div class="form-text">Paste any HTTPS image URL to use as the bus photo</div>
+                    </div>
+
+                    <!-- New image preview -->
+                    <img id="img-preview" class="rounded-3 mt-2"
+                         style="display:none;width:300px;height:180px;object-fit:cover;" alt="Preview">
+                  </div>
+                  <div class="col-12 pt-2">
+                    <button type="submit" class="btn btn-danger px-4">
+                      <i class="fas fa-save me-2"></i>Save Changes
+                    </button>
+                    <a href="{{ url_for('admin.buses') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function previewUpload(input) {
+    const preview = document.getElementById('img-preview');
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => {
+            preview.src = e.target.result;
+            preview.style.display = 'block';
+            document.getElementById('bus-url-input').value = '';
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+function previewUrl() {
+    const url = document.getElementById('bus-url-input').value.trim();
+    const preview = document.getElementById('img-preview');
+    if (url) {
+        preview.src = url;
+        preview.style.display = 'block';
+        preview.onerror = () => {
+            preview.style.display = 'none';
+            alert('Could not load image from that URL. Please check the link.');
+        };
+    }
+}
+</script>
+{% endblock %}

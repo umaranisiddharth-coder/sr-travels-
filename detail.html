@@ -1,0 +1,446 @@
+{% extends "base.html" %}
+{% block title %}{{ hotel.hotel_name }} - SR Travels{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Gallery */
+    .gallery-main { height: 380px; object-fit: cover; width: 100%;
+                    border-radius: 16px; cursor: pointer; }
+    .gallery-main-placeholder { height: 380px; background: linear-gradient(135deg,#d32f2f22,#ffc10722);
+                                 border-radius: 16px; display: flex; align-items: center;
+                                 justify-content: center; }
+    .gallery-thumb { height: 90px; object-fit: cover; border-radius: 8px;
+                     cursor: pointer; border: 2px solid transparent; transition: all .2s; }
+    .gallery-thumb:hover, .gallery-thumb.active { border-color: #d32f2f; transform: scale(1.03); }
+
+    /* Stars */
+    .stars { color: #ffc107; }
+
+    /* Amenity chips */
+    .amenity-chip { background: #f0f4ff; color: #3d5a99; border-radius: 20px;
+                    padding: 4px 14px; font-size: .82rem; display: inline-block; margin: 3px; }
+
+    /* Room grid */
+    .room-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
+    .room-cell { border-radius: 6px; padding: 6px 4px; text-align: center;
+                 font-size: .7rem; font-weight: 600; cursor: pointer;
+                 transition: transform .15s; border: 2px solid transparent; }
+    .room-cell:hover { transform: scale(1.1); }
+    .room-available  { background: #e8f5e9; color: #2e7d32; border-color: #a5d6a7; }
+    .room-booked     { background: #ffebee; color: #c62828; border-color: #ef9a9a; cursor: not-allowed; }
+    .room-selected   { background: #d32f2f; color: #fff; border-color: #b71c1c; }
+    .room-deluxe.room-available  { background: #e3f2fd; color: #1565c0; border-color: #90caf9; }
+    .room-suite.room-available   { background: #f3e5f5; color: #6a1b9a; border-color: #ce93d8; }
+    .floor-label { font-size: .75rem; font-weight: 700; color: #666;
+                   writing-mode: horizontal-tb; padding: 4px 0; }
+
+    /* Booking card */
+    .book-card { position: sticky; top: 80px; }
+    .price-tag { font-size: 1.4rem; font-weight: 800; color: #d32f2f; }
+
+    /* Info tabs */
+    .nav-tabs .nav-link { color: #666; font-weight: 500; }
+    .nav-tabs .nav-link.active { color: #d32f2f; border-bottom: 2px solid #d32f2f; }
+
+    /* Legend */
+    .legend-box { width: 18px; height: 18px; border-radius: 4px;
+                  display: inline-block; vertical-align: middle; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+<div class="row g-4">
+
+    <!-- LEFT: Hotel Info -->
+    <div class="col-md-8">
+
+        <!-- Image Gallery -->
+        <div class="mb-3">
+            {% if hotel.image_url %}
+            <img id="main-img"
+                 src="{{ hotel.image_url }}"
+                 class="gallery-main w-100"
+                 alt="{{ hotel.hotel_name }}"
+                 onerror="this.parentElement.innerHTML='<div class=\'gallery-main-placeholder\'><i class=\'fas fa-hotel fa-5x text-danger opacity-25\'></i></div>'">
+            {% else %}
+            <div class="gallery-main-placeholder">
+                <i class="fas fa-hotel fa-5x text-danger opacity-25"></i>
+            </div>
+            {% endif %}
+
+            <!-- Thumbnail strip — different angles using picsum seeds -->
+            <div class="d-flex gap-2 mt-2 overflow-auto pb-1">
+                {% set base_id = hotel.id % 1000 + 10 %}
+                {% for offset in [0, 100, 200, 300, 400] %}
+                {% set pid = base_id + offset %}
+                <img src="https://picsum.photos/id/{{ pid }}/200/90"
+                     class="gallery-thumb {% if offset == 0 %}active{% endif %}"
+                     alt="View {{ loop.index }}"
+                     onclick="switchImg(this, 'https://picsum.photos/id/{{ pid }}/800/400')"
+                     onerror="this.style.display='none'">
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Name, Stars, Rating -->
+        <div class="d-flex align-items-start justify-content-between flex-wrap gap-2 mb-2">
+            <div>
+                <h2 class="fw-bold mb-1">{{ hotel.hotel_name }}</h2>
+                <div class="stars">
+                    {% for i in range(hotel.star_rating) %}★{% endfor %}
+                    {% for i in range(5 - hotel.star_rating) %}<span class="text-muted">★</span>{% endfor %}
+                    <span class="text-muted fs-6 ms-1">{{ hotel.star_rating }}-Star Hotel</span>
+                </div>
+            </div>
+            <div class="text-end">
+                <span class="badge bg-success fs-6 px-3 py-2">{{ hotel.rating }} ⭐</span>
+                <div class="text-muted small mt-1">{{ hotel.total_reviews }} reviews</div>
+            </div>
+        </div>
+
+        <!-- Location -->
+        <div class="text-muted mb-3">
+            <i class="fas fa-map-marker-alt text-danger me-1"></i>
+            {{ hotel.address or hotel.city }}, India
+        </div>
+
+        <!-- Info Tabs -->
+        <ul class="nav nav-tabs mb-3" id="hotelTabs">
+            <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#tab-overview">Overview</a></li>
+            <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-rooms">Room Availability</a></li>
+            <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-amenities">Amenities</a></li>
+            <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-policies">Policies</a></li>
+        </ul>
+
+        <div class="tab-content">
+
+            <!-- Overview Tab -->
+            <div class="tab-pane fade show active" id="tab-overview">
+                <p class="text-muted">{{ hotel.description or 'Experience luxury and comfort at ' + hotel.hotel_name + ' in ' + hotel.city + '.' }}</p>
+
+                <!-- Quick stats -->
+                <div class="row g-3 mt-2">
+                    <div class="col-6 col-md-3 text-center">
+                        <div class="bg-light rounded-3 p-3">
+                            <i class="fas fa-bed fa-2x text-danger mb-1 d-block"></i>
+                            <div class="fw-bold">{{ rooms|length }}</div>
+                            <div class="text-muted small">Total Rooms</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3 text-center">
+                        <div class="bg-light rounded-3 p-3">
+                            <i class="fas fa-check-circle fa-2x text-success mb-1 d-block"></i>
+                            <div class="fw-bold text-success">{{ rooms|selectattr('is_available')|list|length }}</div>
+                            <div class="text-muted small">Available</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3 text-center">
+                        <div class="bg-light rounded-3 p-3">
+                            <i class="fas fa-times-circle fa-2x text-danger mb-1 d-block"></i>
+                            <div class="fw-bold text-danger">{{ rooms|rejectattr('is_available')|list|length }}</div>
+                            <div class="text-muted small">Booked</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3 text-center">
+                        <div class="bg-light rounded-3 p-3">
+                            <i class="fas fa-star fa-2x text-warning mb-1 d-block"></i>
+                            <div class="fw-bold">{{ hotel.star_rating }}★</div>
+                            <div class="text-muted small">Star Rating</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Room type prices -->
+                <h6 class="fw-bold mt-4 mb-3">Room Types & Prices</h6>
+                <div class="row g-3">
+                    {% set std_price = hotel.min_price|float %}
+                    {% set dlx_price = (hotel.min_price|float * 1.4)|round(2) %}
+                    {% set ste_price = (hotel.min_price|float * 2)|round(2) %}
+                    {% for rtype, price, icon, color, desc in [
+                        ('Standard', std_price, 'fa-bed', 'primary', 'Comfortable room with all basic amenities'),
+                        ('Deluxe', dlx_price, 'fa-star', 'warning', 'Spacious room with premium furnishings'),
+                        ('Suite', ste_price, 'fa-crown', 'danger', 'Luxury suite with separate living area')
+                    ] %}
+                    <div class="col-md-4">
+                        <div class="card border-0 shadow-sm rounded-3 h-100">
+                            <div class="card-body text-center p-3">
+                                <i class="fas {{ icon }} fa-2x text-{{ color }} mb-2 d-block"></i>
+                                <div class="fw-bold">{{ rtype }}</div>
+                                <div class="text-danger fw-bold fs-5">₹{{ "%.0f"|format(price) }}<span class="text-muted fs-6">/night</span></div>
+                                <div class="text-muted small">{{ desc }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Room Availability Tab -->
+            <div class="tab-pane fade" id="tab-rooms">
+                <div class="d-flex gap-3 mb-3 flex-wrap">
+                    <span><span class="legend-box" style="background:#e8f5e9;border:2px solid #a5d6a7;"></span> Standard Available</span>
+                    <span><span class="legend-box" style="background:#e3f2fd;border:2px solid #90caf9;"></span> Deluxe Available</span>
+                    <span><span class="legend-box" style="background:#f3e5f5;border:2px solid #ce93d8;"></span> Suite Available</span>
+                    <span><span class="legend-box" style="background:#ffebee;border:2px solid #ef9a9a;"></span> Booked</span>
+                    <span><span class="legend-box" style="background:#d32f2f;border:2px solid #b71c1c;"></span> Selected</span>
+                </div>
+
+                {% set floors = rooms|map(attribute='floor')|unique|sort|list %}
+                {% for floor in floors %}
+                <div class="mb-4">
+                    <div class="fw-bold mb-2 text-muted small">
+                        <i class="fas fa-layer-group me-1"></i>Floor {{ floor }}
+                    </div>
+                    <div class="room-grid">
+                        {% for room in rooms if room.floor == floor %}
+                        <div class="room-cell room-{{ room.room_type }} {% if room.is_available %}room-available{% else %}room-booked{% endif %}"
+                             data-room="{{ room.room_number }}"
+                             data-type="{{ room.room_type }}"
+                             data-price="{{ room.price }}"
+                             data-available="{{ room.is_available|lower }}"
+                             onclick="selectRoom(this)"
+                             title="{{ room.room_type|title }} — ₹{{ room.price }}/night — {% if room.is_available %}Available{% else %}Booked{% endif %}">
+                            {{ room.room_number }}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+
+                <!-- Selected room info -->
+                <div id="room-selected-info" class="alert alert-success mt-3" style="display:none;">
+                    <i class="fas fa-check-circle me-2"></i>
+                    Room <strong id="sel-room-num"></strong> selected —
+                    <strong id="sel-room-type"></strong> at
+                    <strong id="sel-room-price"></strong>/night
+                </div>
+            </div>
+
+            <!-- Amenities Tab -->
+            <div class="tab-pane fade" id="tab-amenities">
+                {% if hotel.amenities %}
+                <div class="row g-3">
+                    {% for amenity in hotel.amenities.split(',') %}
+                    <div class="col-6 col-md-4">
+                        <div class="d-flex align-items-center gap-2 p-2 bg-light rounded-3">
+                            <i class="fas fa-check-circle text-success"></i>
+                            <span class="small fw-semibold">{{ amenity.strip() }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted">Amenity details not available.</p>
+                {% endif %}
+
+                <!-- Standard amenities always shown -->
+                <h6 class="fw-bold mt-4 mb-3">Standard Facilities</h6>
+                <div class="row g-2">
+                    {% for icon, label in [
+                        ('fa-wifi','Free WiFi'),('fa-parking','Free Parking'),
+                        ('fa-concierge-bell','24h Reception'),('fa-shield-alt','Security'),
+                        ('fa-fire-extinguisher','Fire Safety'),('fa-wheelchair','Accessible'),
+                        ('fa-credit-card','Card Payment'),('fa-luggage-cart','Luggage Storage')
+                    ] %}
+                    <div class="col-6 col-md-3">
+                        <div class="d-flex align-items-center gap-2 p-2 border rounded-3">
+                            <i class="fas {{ icon }} text-danger"></i>
+                            <span class="small">{{ label }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Policies Tab -->
+            <div class="tab-pane fade" id="tab-policies">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="card border-0 bg-light rounded-3">
+                            <div class="card-body">
+                                <h6 class="fw-bold"><i class="fas fa-clock text-danger me-2"></i>Check-in / Check-out</h6>
+                                <div class="small text-muted">Check-in: 12:00 PM onwards</div>
+                                <div class="small text-muted">Check-out: 11:00 AM</div>
+                                <div class="small text-muted">Early check-in subject to availability</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card border-0 bg-light rounded-3">
+                            <div class="card-body">
+                                <h6 class="fw-bold"><i class="fas fa-undo text-danger me-2"></i>Cancellation Policy</h6>
+                                <div class="small text-muted">Free cancellation up to 24h before check-in</div>
+                                <div class="small text-muted">50% refund within 24h</div>
+                                <div class="small text-muted">No refund on no-show</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card border-0 bg-light rounded-3">
+                            <div class="card-body">
+                                <h6 class="fw-bold"><i class="fas fa-id-card text-danger me-2"></i>ID Requirements</h6>
+                                <div class="small text-muted">Valid government photo ID required</div>
+                                <div class="small text-muted">Aadhar / Passport / Driving License</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card border-0 bg-light rounded-3">
+                            <div class="card-body">
+                                <h6 class="fw-bold"><i class="fas fa-ban text-danger me-2"></i>House Rules</h6>
+                                <div class="small text-muted">No smoking in rooms</div>
+                                <div class="small text-muted">No pets allowed</div>
+                                <div class="small text-muted">Quiet hours: 10 PM – 7 AM</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- RIGHT: Booking Card -->
+    <div class="col-md-4">
+        <div class="card shadow border-0 rounded-4 book-card">
+            <div class="card-header bg-danger text-white rounded-top-4 py-3">
+                <h6 class="mb-0 fw-bold">Book This Hotel</h6>
+                <div class="small opacity-85">From <span class="price-tag text-white">₹{{ hotel.min_price }}</span>/night</div>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('hotels.book', hotel_id=hotel.id) }}" id="hotel-form">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Check-in Date</label>
+                        <input type="date" name="check_in" id="check-in" class="form-control" required min="{{ today }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Check-out Date</label>
+                        <input type="date" name="check_out" id="check-out" class="form-control" required min="{{ today }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Guests</label>
+                        <input type="number" name="guests" class="form-control" value="2" min="1" max="10">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Room Type</label>
+                        <select name="room_type" id="room-type-select" class="form-select" onchange="updatePrice()">
+                            <option value="standard">Standard — ₹{{ hotel.min_price }}/night</option>
+                            <option value="deluxe">Deluxe — ₹{{ (hotel.min_price|float * 1.4)|int }}/night</option>
+                            <option value="suite">Suite — ₹{{ (hotel.min_price|float * 2)|int }}/night</option>
+                        </select>
+                    </div>
+
+                    <!-- Price summary -->
+                    <div class="bg-light rounded-3 p-3 mb-3 small">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted">Price per night</span>
+                            <span id="price-per-night">₹{{ hotel.min_price }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted">Nights</span>
+                            <span id="nights-count">1</span>
+                        </div>
+                        <div class="d-flex justify-content-between fw-bold border-top pt-2 mt-1">
+                            <span>Total</span>
+                            <span class="text-danger" id="total-price">₹{{ hotel.min_price }}</span>
+                        </div>
+                    </div>
+
+                    {% if current_user.is_authenticated %}
+                    <button type="submit" class="btn btn-danger w-100 py-2 fw-semibold">
+                        <i class="fas fa-calendar-check me-2"></i>Book Now
+                    </button>
+                    {% else %}
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-danger w-100 py-2 fw-semibold">
+                        <i class="fas fa-sign-in-alt me-2"></i>Login to Book
+                    </a>
+                    {% endif %}
+                </form>
+
+                <div class="text-center mt-3 small text-muted">
+                    <i class="fas fa-shield-alt text-success me-1"></i>Free cancellation · Secure booking
+                </div>
+
+                <!-- Availability summary -->
+                <div class="mt-3 p-2 bg-light rounded-3 small text-center">
+                    <span class="text-success fw-bold">{{ rooms|selectattr('is_available')|list|length }}</span>
+                    <span class="text-muted"> rooms available out of </span>
+                    <span class="fw-bold">{{ rooms|length }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const prices = {
+    standard: {{ hotel.min_price|float }},
+    deluxe:   {{ (hotel.min_price|float * 1.4)|round(2) }},
+    suite:    {{ (hotel.min_price|float * 2)|round(2) }}
+};
+
+// Gallery switcher
+function switchImg(thumb, src) {
+    document.getElementById('main-img').src = src;
+    document.querySelectorAll('.gallery-thumb').forEach(t => t.classList.remove('active'));
+    thumb.classList.add('active');
+}
+
+// Room selection
+function selectRoom(el) {
+    if (el.dataset.available === 'false') return;
+    document.querySelectorAll('.room-cell.room-selected').forEach(r => {
+        r.classList.remove('room-selected');
+        r.classList.add('room-available');
+    });
+    el.classList.remove('room-available');
+    el.classList.add('room-selected');
+
+    const info = document.getElementById('room-selected-info');
+    document.getElementById('sel-room-num').textContent = el.dataset.room;
+    document.getElementById('sel-room-type').textContent = el.dataset.type.charAt(0).toUpperCase() + el.dataset.type.slice(1);
+    document.getElementById('sel-room-price').textContent = '₹' + parseFloat(el.dataset.price).toFixed(0);
+    info.style.display = 'block';
+
+    // Sync room type select
+    document.getElementById('room-type-select').value = el.dataset.type;
+    updatePrice();
+}
+
+// Price calculator
+function updatePrice() {
+    const type = document.getElementById('room-type-select').value;
+    const price = prices[type] || prices.standard;
+    const ci = document.getElementById('check-in').value;
+    const co = document.getElementById('check-out').value;
+    let nights = 1;
+    if (ci && co) {
+        const diff = (new Date(co) - new Date(ci)) / 86400000;
+        if (diff > 0) nights = diff;
+    }
+    document.getElementById('price-per-night').textContent = '₹' + price.toFixed(0);
+    document.getElementById('nights-count').textContent = nights;
+    document.getElementById('total-price').textContent = '₹' + (price * nights).toFixed(0);
+}
+
+// Date listeners
+document.getElementById('check-in').addEventListener('change', function() {
+    const next = new Date(this.value);
+    next.setDate(next.getDate() + 1);
+    document.getElementById('check-out').value = next.toISOString().split('T')[0];
+    updatePrice();
+});
+document.getElementById('check-out').addEventListener('change', updatePrice);
+document.getElementById('room-type-select').addEventListener('change', updatePrice);
+
+// Set today as min
+const today = new Date().toISOString().split('T')[0];
+document.getElementById('check-in').min = today;
+document.getElementById('check-out').min = today;
+</script>
+{% endblock %}

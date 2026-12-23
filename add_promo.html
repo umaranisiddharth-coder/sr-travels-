@@ -1,0 +1,64 @@
+﻿{% extends "base.html" %}
+{% block title %}Add Promo Code - Admin{% endblock %}
+{% block extra_css %}
+<style>
+    .sidebar{background:#1a1a2e;min-height:calc(100vh - 56px);padding:1rem 0;}
+    .sidebar a{color:#ccc;display:block;padding:.6rem 1.2rem;text-decoration:none;}
+    .sidebar a:hover,.sidebar a.active{background:#d32f2f;color:#fff;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="container-fluid p-0">
+  <div class="row g-0">
+    {% include 'admin/_sidebar.html' %}
+    <div class="col-md-10 p-4">
+      <div class="d-flex align-items-center gap-3 mb-4">
+        <a href="{{ url_for('promo.admin_list') }}" class="btn btn-outline-secondary btn-sm">&#8592; Back</a>
+        <h4 class="fw-bold mb-0">Add Promo Code</h4>
+      </div>
+      <div class="col-md-6">
+        <div class="card shadow-sm border-0 rounded-4">
+          <div class="card-body p-4">
+            <form method="POST">
+              <div class="row g-3">
+                <div class="col-12">
+                  <label class="form-label fw-semibold">Promo Code</label>
+                  <input type="text" name="code" class="form-control text-uppercase"
+                         placeholder="e.g. FIRST10" required style="text-transform:uppercase;">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold">Discount Type</label>
+                  <select name="discount_type" class="form-select">
+                    <option value="percent">Percentage (%)</option>
+                    <option value="flat">Flat Amount (&#8377;)</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold">Discount Value</label>
+                  <input type="number" name="discount_value" class="form-control" step="0.01" required>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold">Min Order Amount (&#8377;)</label>
+                  <input type="number" name="min_amount" class="form-control" value="0">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold">Max Uses</label>
+                  <input type="number" name="max_uses" class="form-control" value="100">
+                </div>
+                <div class="col-12">
+                  <label class="form-label fw-semibold">Valid Until (optional)</label>
+                  <input type="date" name="valid_until" class="form-control">
+                </div>
+                <div class="col-12">
+                  <button type="submit" class="btn btn-danger px-4">Create Promo Code</button>
+                  <a href="{{ url_for('promo.admin_list') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

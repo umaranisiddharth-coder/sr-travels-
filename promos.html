@@ -1,0 +1,49 @@
+﻿{% extends "base.html" %}
+{% block title %}Promo Codes - Admin{% endblock %}
+{% block extra_css %}
+<style>
+    .sidebar{background:#1a1a2e;min-height:calc(100vh - 56px);padding:1rem 0;}
+    .sidebar a{color:#ccc;display:block;padding:.6rem 1.2rem;text-decoration:none;}
+    .sidebar a:hover,.sidebar a.active{background:#d32f2f;color:#fff;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="container-fluid p-0">
+  <div class="row g-0">
+    {% include 'admin/_sidebar.html' %}
+    <div class="col-md-10 p-4">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold">Promo Codes</h4>
+        <a href="{{ url_for('promo.admin_add') }}" class="btn btn-danger">+ Add Promo</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small">
+          <thead class="table-dark">
+            <tr><th>Code</th><th>Type</th><th>Value</th><th>Min Amount</th><th>Used/Max</th><th>Valid Until</th><th>Status</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            {% for p in promos %}
+            <tr>
+              <td class="fw-bold text-danger">{{ p.code }}</td>
+              <td>{{ p.discount_type|title }}</td>
+              <td>{% if p.discount_type=='percent' %}{{ p.discount_value }}%{% else %}&#8377;{{ p.discount_value }}{% endif %}</td>
+              <td>&#8377;{{ p.min_amount }}</td>
+              <td>{{ p.used_count }}/{{ p.max_uses }}</td>
+              <td>{{ p.valid_until.strftime('%d %b %Y') if p.valid_until else 'No expiry' }}</td>
+              <td><span class="badge bg-{% if p.is_active %}success{% else %}secondary{% endif %}">{% if p.is_active %}Active{% else %}Inactive{% endif %}</span></td>
+              <td>
+                <form method="POST" action="{{ url_for('promo.toggle', promo_id=p.id) }}" class="d-inline">
+                  <button type="submit" class="btn btn-sm btn-outline-{% if p.is_active %}danger{% else %}success{% endif %}">
+                    {% if p.is_active %}Deactivate{% else %}Activate{% endif %}
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

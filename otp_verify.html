@@ -1,0 +1,110 @@
+﻿{% extends "base.html" %}
+{% block title %}Verify OTP - SR Travels{% endblock %}
+{% block extra_css %}
+<style>
+    .otp-input {
+        width: 50px; height: 56px; font-size: 1.5rem; font-weight: 700;
+        text-align: center; border: 2px solid #dee2e6; border-radius: 10px;
+        transition: border-color 0.2s;
+    }
+    .otp-input:focus { border-color: #d32f2f; outline: none; box-shadow: 0 0 0 3px rgba(211,47,47,0.15); }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <div class="card shadow-lg border-0 rounded-4">
+                <div class="card-body p-4">
+                    <div class="text-center mb-4">
+                        <div style="font-size:3rem;">✅</div>
+                        <h4 class="fw-bold">Enter OTP</h4>
+                        <p class="text-muted small">
+                            OTP sent to WhatsApp number ending in
+                            <strong>...{{ phone[-4:] if phone else '****' }}</strong>
+                        </p>
+                    </div>
+
+                    <form method="POST" id="otp-form">
+                        <!-- 6 individual boxes -->
+                        <div class="d-flex justify-content-center gap-2 mb-4">
+                            {% for i in range(6) %}
+                            <input type="text" class="otp-input" maxlength="1"
+                                   id="otp{{ i }}" inputmode="numeric" pattern="[0-9]"
+                                   autocomplete="off">
+                            {% endfor %}
+                        </div>
+                        <input type="hidden" name="otp" id="otp-combined">
+                        <button type="submit" class="btn btn-danger w-100 py-2 fw-semibold">
+                            Verify OTP
+                        </button>
+                    </form>
+
+                    <div class="text-center mt-3">
+                        <span class="text-muted small" id="resend-timer">
+                            Resend OTP in <span id="countdown">60</span>s
+                        </span>
+                        <form method="POST" action="{{ url_for('auth.otp_resend') }}" id="resend-form" style="display:none;">
+                            <button type="submit" class="btn btn-link btn-sm text-danger p-0">
+                                <i class="fab fa-whatsapp me-1"></i>Resend OTP
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="text-center mt-2 small">
+                        <a href="{{ url_for('auth.otp_login') }}" class="text-muted">← Change number</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+    // Auto-advance OTP boxes
+    const boxes = document.querySelectorAll('.otp-input');
+    boxes.forEach((box, i) => {
+        box.addEventListener('input', () => {
+            if (box.value && i < 5) boxes[i + 1].focus();
+            combineOTP();
+        });
+        box.addEventListener('keydown', e => {
+            if (e.key === 'Backspace' && !box.value && i > 0) boxes[i - 1].focus();
+        });
+        box.addEventListener('paste', e => {
+            const paste = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '');
+            paste.split('').forEach((ch, j) => { if (boxes[j]) boxes[j].value = ch; });
+            combineOTP();
+            e.preventDefault();
+        });
+    });
+
+    function combineOTP() {
+        document.getElementById('otp-combined').value =
+            Array.from(boxes).map(b => b.value).join('');
+    }
+
+    // Countdown timer
+    let secs = 60;
+    const cd = document.getElementById('countdown');
+    const timer = setInterval(() => {
+        secs--;
+        cd.textContent = secs;
+        if (secs <= 0) {
+            clearInterval(timer);
+            document.getElementById('resend-timer').style.display = 'none';
+            document.getElementById('resend-form').style.display = 'block';
+        }
+    }, 1000);
+
+    // Auto-submit when all 6 filled
+    function combineOTP() {
+        const val = Array.from(boxes).map(b => b.value).join('');
+        document.getElementById('otp-combined').value = val;
+        if (val.length === 6) document.getElementById('otp-form').submit();
+    }
+
+    boxes[0].focus();
+</script>
+{% endblock %}

@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Hotel Bookings - Admin{% endblock %}
+{% block extra_css %}
+<style>
+    .sidebar{background:#1a1a2e;min-height:calc(100vh - 56px);padding:1rem 0;}
+    .sidebar a{color:#ccc;display:block;padding:.6rem 1.2rem;text-decoration:none;}
+    .sidebar a:hover,.sidebar a.active{background:#d32f2f;color:#fff;}
+    .stat-mini{border-radius:10px;padding:1rem;color:#fff;text-align:center;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="container-fluid p-0">
+  <div class="row g-0">
+    {% include 'admin/_sidebar.html' %}
+    <div class="col-md-10 p-4">
+
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold mb-0">Hotel Bookings</h4>
+        <a href="{{ url_for('export.hotel_bookings_csv') }}" class="btn btn-sm btn-outline-success">
+          <i class="fas fa-download me-1"></i>Export CSV
+        </a>
+      </div>
+
+      <!-- Stats -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-2">
+          <div class="stat-mini bg-secondary">
+            <div class="h4 fw-bold mb-0">{{ stats.total }}</div>
+            <div class="small">Total</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-2">
+          <div class="stat-mini bg-success">
+            <div class="h4 fw-bold mb-0">{{ stats.confirmed }}</div>
+            <div class="small">Confirmed</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-2">
+          <div class="stat-mini bg-warning text-dark">
+            <div class="h4 fw-bold mb-0">{{ stats.pending }}</div>
+            <div class="small">Pending</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-2">
+          <div class="stat-mini bg-danger">
+            <div class="h4 fw-bold mb-0">{{ stats.cancelled }}</div>
+            <div class="small">Cancelled</div>
+          </div>
+        </div>
+        <div class="col-12 col-md-4">
+          <div class="stat-mini bg-info">
+            <div class="h4 fw-bold mb-0">&#8377;{{ "%.0f"|format(stats.revenue) }}</div>
+            <div class="small">Total Revenue</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <form method="GET" class="row g-2 mb-3">
+        <div class="col-md-4">
+          <input type="text" name="q" class="form-control" placeholder="Search hotel / city..." value="{{ q }}">
+        </div>
+        <div class="col-md-3">
+          <select name="status" class="form-select" onchange="this.form.submit()">
+            <option value="">All Status</option>
+            <option value="pending"   {% if status=='pending'   %}selected{% endif %}>Pending</option>
+            <option value="confirmed" {% if status=='confirmed' %}selected{% endif %}>Confirmed</option>
+            <option value="cancelled" {% if status=='cancelled' %}selected{% endif %}>Cancelled</option>
+            <option value="completed" {% if status=='completed' %}selected{% endif %}>Completed</option>
+          </select>
+        </div>
+        <div class="col-auto">
+          <button type="submit" class="btn btn-outline-danger">Search</button>
+          <a href="{{ url_for('admin.hotel_bookings') }}" class="btn btn-outline-secondary ms-1">Clear</a>
+        </div>
+      </form>
+
+      <!-- Table -->
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small">
+          <thead class="table-dark">
+            <tr>
+              <th>Booking ID</th><th>User</th><th>Hotel</th><th>City</th>
+              <th>Check-in</th><th>Check-out</th><th>Guests</th><th>Room</th>
+              <th>Amount</th><th>Status</th><th>Payment</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in bookings.items %}
+            <tr>
+              <td class="fw-semibold text-danger">{{ b.booking_id }}</td>
+              <td>{{ b._user.full_name if b._user else 'N/A' }}<br>
+                  <span class="text-muted" style="font-size:.72rem;">{{ b._user.email if b._user else '' }}</span>
+              </td>
+              <td class="fw-semibold">{{ b._hotel.hotel_name if b._hotel else '—' }}</td>
+              <td>{{ b._hotel.city if b._hotel else '—' }}</td>
+              <td>{{ b.check_in }}</td>
+              <td>{{ b.check_out }}</td>
+              <td>{{ b.guests }}</td>
+              <td class="text-capitalize">{{ b.room_type }}</td>
+              <td class="fw-bold text-danger">&#8377;{{ b.total_amount }}</td>
+              <td>
+                <span class="badge bg-{% if b.booking_status=='confirmed' %}success{% elif b.booking_status=='cancelled' %}danger{% elif b.booking_status=='completed' %}info{% else %}warning{% endif %}">
+                  {{ b.booking_status|title }}
+                </span>
+              </td>
+              <td>
+                <span class="badge bg-{% if b.payment_status=='paid' %}success{% elif b.payment_status=='failed' %}danger{% else %}secondary{% endif %}">
+                  {{ b.payment_status|title }}
+                </span>
+              </td>
+              <td>
+                <form method="POST" action="{{ url_for('admin.update_hotel_booking', booking_id=b.id) }}" class="d-flex gap-1">
+                  <select name="status" class="form-select form-select-sm" style="width:110px;">
+                    <option value="confirmed" {% if b.booking_status=='confirmed' %}selected{% endif %}>Confirm</option>
+                    <option value="completed" {% if b.booking_status=='completed' %}selected{% endif %}>Complete</option>
+                    <option value="cancelled" {% if b.booking_status=='cancelled' %}selected{% endif %}>Cancel</option>
+                    <option value="pending"   {% if b.booking_status=='pending'   %}selected{% endif %}>Pending</option>
+                  </select>
+                  <button type="submit" class="btn btn-sm btn-outline-primary">&#10003;</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+            {% if not bookings.items %}
+            <tr><td colspan="12" class="text-center text-muted py-4">No hotel bookings found.</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      {% if bookings.pages > 1 %}
+      <nav><ul class="pagination pagination-sm">
+        {% for p in bookings.iter_pages(left_edge=1,right_edge=1,left_current=2,right_current=2) %}
+          {% if p %}<li class="page-item {% if p==bookings.page %}active{% endif %}">
+            <a class="page-link" href="?page={{ p }}&q={{ q }}&status={{ status }}">{{ p }}</a>
+          </li>
+          {% else %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+        {% endfor %}
+      </ul></nav>
+      {% endif %}
+
+    </div>
+  </div>
+</div>
+{% endblock %}

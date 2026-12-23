@@ -1,0 +1,23 @@
+﻿<div class="col-md-2 sidebar d-none d-md-block">
+    <div class="text-white px-3 py-2 fw-bold" style="font-size:.95rem;">128652; Admin Panel</div>
+    <a href="{{ url_for('admin.dashboard') }}" class="{% if request.endpoint=='admin.dashboard' %}active{% endif %}">
+        <i class="fas fa-tachometer-alt me-2"></i>Dashboard</a>
+    <a href="{{ url_for('admin.buses') }}" class="{% if 'bus' in (request.endpoint or '') %}active{% endif %}">
+        <i class="fas fa-bus me-2"></i>Buses</a>
+    <a href="{{ url_for('admin.routes') }}" class="{% if 'route' in (request.endpoint or '') %}active{% endif %}">
+        <i class="fas fa-route me-2"></i>Routes</a>
+    <a href="{{ url_for('admin.bookings') }}" class="{% if request.endpoint=='admin.bookings' %}active{% endif %}">
+        <i class="fas fa-ticket-alt me-2"></i>Bookings</a>
+    <a href="{{ url_for('admin.users') }}" class="{% if request.endpoint=='admin.users' %}active{% endif %}">
+        <i class="fas fa-users me-2"></i>Users</a>
+    <a href="{{ url_for('promo.admin_list') }}" class="{% if 'promo' in (request.endpoint or '') %}active{% endif %}">
+        <i class="fas fa-tag me-2"></i>Promo Codes</a>
+    <a href="{{ url_for('bulk_import.import_buses') }}" class="{% if 'bulk' in (request.endpoint or '') %}active{% endif %}">
+        <i class="fas fa-file-csv me-2"></i>Bulk Import</a>
+    <a href="{{ url_for('admin.reports') }}" class="{% if request.endpoint=='admin.reports' %}active{% endif %}">
+        <i class="fas fa-chart-bar me-2"></i>Reports</a>
+    <a href="{{ url_for('tracking.index') }}">
+        <i class="fas fa-map-marker-alt me-2"></i>Live Tracking</a>
+    <a href="{{ url_for('auth.logout') }}" style="margin-top:2rem;border-top:1px solid #333;padding-top:.8rem;">
+        <i class="fas fa-sign-out-alt me-2"></i>Logout</a>
+</div>

@@ -1,0 +1,59 @@
+﻿{% extends "base.html" %}
+{% block title %}Add Route - Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+            <div class="card shadow border-0 rounded-4">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-3">Add New Route</h5>
+                    <form method="POST">
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label">Bus</label>
+                                <select name="bus_id" class="form-select" required>
+                                    {% for bus in buses %}
+                                    <option value="{{ bus.id }}">{{ bus.bus_name }} ({{ bus.bus_number }})</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">From City</label>
+                                <input type="text" name="from_city" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">To City</label>
+                                <input type="text" name="to_city" class="form-control" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Departure Time</label>
+                                <input type="time" name="departure_time" class="form-control" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Arrival Time</label>
+                                <input type="time" name="arrival_time" class="form-control" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Duration</label>
+                                <input type="text" name="duration" class="form-control" placeholder="e.g. 5h 30m">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Fare (&#8377;)</label>
+                                <input type="number" name="fare" class="form-control" step="0.01" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Frequency</label>
+                                <input type="text" name="frequency" class="form-control" placeholder="Daily / Mon-Fri">
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-danger">Add Route</button>
+                                <a href="{{ url_for('admin.routes') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

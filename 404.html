@@ -1,0 +1,11 @@
+﻿{% extends "base.html" %}
+{% block title %}Page Not Found - SR Travels{% endblock %}
+{% block content %}
+<div class="container py-5 text-center">
+    <div style="font-size:6rem;">🚌</div>
+    <h1 class="fw-bold text-danger">404</h1>
+    <h4 class="mb-3">Oops! This page took a wrong turn.</h4>
+    <p class="text-muted mb-4">The page you're looking for doesn't exist or has been moved.</p>
+    <a href="{{ url_for('main.index') }}" class="btn btn-danger px-4">Back to Home</a>
+</div>
+{% endblock %}

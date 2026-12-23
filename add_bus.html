@@ -1,0 +1,105 @@
+﻿{% extends "base.html" %}
+{% block title %}Add Bus - Admin{% endblock %}
+{% block extra_css %}
+<style>
+    .sidebar{background:#1a1a2e;min-height:calc(100vh - 56px);padding:1rem 0;}
+    .sidebar a{color:#ccc;display:block;padding:.6rem 1.2rem;text-decoration:none;}
+    .sidebar a:hover,.sidebar a.active{background:#d32f2f;color:#fff;}
+    .img-preview{width:200px;height:130px;object-fit:cover;border-radius:10px;display:none;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="container-fluid p-0">
+  <div class="row g-0">
+    {% include 'admin/_sidebar.html' %}
+    <div class="col-md-10 p-4">
+      <div class="d-flex align-items-center gap-3 mb-4">
+        <a href="{{ url_for('admin.buses') }}" class="btn btn-outline-secondary btn-sm">← Back</a>
+        <h4 class="fw-bold mb-0">Add New Bus</h4>
+      </div>
+      <div class="row justify-content-start">
+        <div class="col-md-8">
+          <div class="card shadow-sm border-0 rounded-4">
+            <div class="card-body p-4">
+              <form method="POST" enctype="multipart/form-data">
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Bus Number <span class="text-danger">*</span></label>
+                    <input type="text" name="bus_number" class="form-control" placeholder="e.g. SR-001" required>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Bus Name <span class="text-danger">*</span></label>
+                    <input type="text" name="bus_name" class="form-control" placeholder="e.g. Volvo 9400 AC" required>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Operator Name</label>
+                    <input type="text" name="operator_name" class="form-control" value="SR Travels">
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label fw-semibold">Bus Type <span class="text-danger">*</span></label>
+                    <select name="bus_type" class="form-select" required>
+                      <option value="seater">Seater</option>
+                      <option value="sleeper">Sleeper</option>
+                    </select>
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label fw-semibold">Total Seats <span class="text-danger">*</span></label>
+                    <input type="number" name="total_seats" class="form-control" min="1" max="60" required>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Amenities</label>
+                    <input type="text" name="amenities" class="form-control" placeholder="AC, WiFi, USB Charging, Water Bottle">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Facilities</label>
+                    <input type="text" name="facilities" class="form-control" placeholder="Blanket, Pillow, Reading Light">
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label fw-semibold">Rating</label>
+                    <input type="number" name="rating" class="form-control" step="0.1" min="1" max="5" value="4.5">
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label fw-semibold">Status</label>
+                    <select name="status" class="form-select">
+                      <option value="active">Active</option>
+                      <option value="inactive">Inactive</option>
+                      <option value="maintenance">Maintenance</option>
+                    </select>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label fw-semibold">Bus Image</label>
+                    <input type="file" name="image" class="form-control" accept="image/*"
+                           onchange="previewImg(this)">
+                    <div class="mt-2">
+                      <img id="img-preview" class="img-preview" alt="Preview">
+                    </div>
+                    <div class="form-text">JPG, PNG, WebP — max 5MB</div>
+                  </div>
+                  <div class="col-12 pt-2">
+                    <button type="submit" class="btn btn-danger px-4">
+                      <i class="fas fa-plus me-2"></i>Add Bus
+                    </button>
+                    <a href="{{ url_for('admin.buses') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function previewImg(input) {
+    const preview = document.getElementById('img-preview');
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => { preview.src = e.target.result; preview.style.display = 'block'; };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+</script>
+{% endblock %}

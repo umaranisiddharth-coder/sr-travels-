@@ -1,0 +1,168 @@
+﻿{% extends "base.html" %}
+{% block title %}Reports - Admin{% endblock %}
+{% block extra_css %}
+<style>
+    .stat-card { border-radius: 12px; padding: 1.4rem; color: #fff; }
+    .sidebar { background: #1a1a2e; min-height: calc(100vh - 56px); padding: 1rem 0; }
+    .sidebar a { color: #ccc; display: block; padding: 0.6rem 1.2rem; text-decoration: none; }
+    .sidebar a:hover, .sidebar a.active { background: #d32f2f; color: #fff; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container-fluid p-0">
+    <div class="row g-0">
+        <div class="col-md-2 sidebar d-none d-md-block">
+            <div class="text-white px-3 py-2 fw-bold">Admin Panel</div>
+            <a href="{{ url_for('admin.dashboard') }}"><i class="fas fa-tachometer-alt me-2"></i>Dashboard</a>
+            <a href="{{ url_for('admin.buses') }}"><i class="fas fa-bus me-2"></i>Buses</a>
+            <a href="{{ url_for('admin.routes') }}"><i class="fas fa-route me-2"></i>Routes</a>
+            <a href="{{ url_for('admin.bookings') }}"><i class="fas fa-ticket-alt me-2"></i>Bookings</a>
+            <a href="{{ url_for('admin.users') }}"><i class="fas fa-users me-2"></i>Users</a>
+            <a href="{{ url_for('admin.reports') }}" class="active"><i class="fas fa-chart-bar me-2"></i>Reports</a>
+            <a href="{{ url_for('tracking.index') }}"><i class="fas fa-map-marker-alt me-2"></i>Tracking</a>
+            <a href="{{ url_for('auth.logout') }}"><i class="fas fa-sign-out-alt me-2"></i>Logout</a>
+        </div>
+        <div class="col-md-10 p-4">
+            <h4 class="fw-bold mb-4">Reports & Analytics
+                <div class="float-end d-flex gap-2">
+                    <a href="{{ url_for('export.bookings_csv', days=30) }}" class="btn btn-sm btn-outline-success">
+                        <i class="fas fa-download me-1"></i>Export Bookings CSV
+                    </a>
+                    <a href="{{ url_for('export.revenue_csv') }}" class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-download me-1"></i>Revenue CSV
+                    </a>
+                </div>
+            </h4>
+
+            <!-- Total Revenue -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <div class="stat-card bg-success">
+                        <div class="h3 fw-bold">&#8377;{{ "%.0f"|format(total_revenue) }}</div>
+                        <div>Total Revenue</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card bg-danger">
+                        <div class="h3 fw-bold">{{ monthly|sum(attribute='bookings') }}</div>
+                        <div>Paid Bookings (12m)</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card bg-info">
+                        <div class="h3 fw-bold">{{ top_routes|length }}</div>
+                        <div>Active Routes</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card bg-warning text-dark">
+                        <div class="h3 fw-bold">{{ top_buses|length }}</div>
+                        <div>Active Buses</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Monthly Revenue Chart -->
+            <div class="card shadow-sm border-0 rounded-3 mb-4">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3">Monthly Revenue (Last 12 Months)</h6>
+                    <canvas id="revenueChart" height="70"></canvas>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <!-- Top Routes -->
+                <div class="col-md-6">
+                    <div class="card shadow-sm border-0 rounded-3">
+                        <div class="card-body">
+                            <h6 class="fw-bold mb-3">Top Routes</h6>
+                            <div class="table-responsive">
+                                <table class="table table-hover small align-middle">
+                                    <thead class="table-light">
+                                        <tr><th>Route</th><th>Bookings</th><th>Revenue</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for r in top_routes %}
+                                        <tr>
+                                            <td>{{ r.from_city }} → {{ r.to_city }}</td>
+                                            <td><span class="badge bg-danger">{{ r.bookings }}</span></td>
+                                            <td class="fw-bold text-success">&#8377;{{ "%.0f"|format(r.revenue) }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Top Buses -->
+                <div class="col-md-6">
+                    <div class="card shadow-sm border-0 rounded-3">
+                        <div class="card-body">
+                            <h6 class="fw-bold mb-3">Top Buses</h6>
+                            <div class="table-responsive">
+                                <table class="table table-hover small align-middle">
+                                    <thead class="table-light">
+                                        <tr><th>Bus</th><th>Bookings</th><th>Seats Sold</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for b in top_buses %}
+                                        <tr>
+                                            <td>{{ b.bus_name }}<div class="text-muted" style="font-size:0.75rem;">{{ b.bus_number }}</div></td>
+                                            <td><span class="badge bg-info">{{ b.bookings }}</span></td>
+                                            <td class="fw-bold">{{ b.seats_sold }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const labels = {{ monthly | map(attribute='month') | list | tojson }};
+    const revenues = {{ monthly | map(attribute='revenue') | list | tojson }};
+    const bookings = {{ monthly | map(attribute='bookings') | list | tojson }};
+    new Chart(document.getElementById('revenueChart'), {
+        type: 'bar',
+        data: {
+            labels,
+            datasets: [
+                {
+                    label: 'Revenue ( ? )',
+                    data : revenues,
+                    backgroundColor: 'rgba(211,47,47,0.7)',
+                    borderColor: '#d32f2f',
+                    borderWidth: 1,
+                    yAxisID: 'y'
+                },
+                {
+                    label: 'Bookings',
+                    data: bookings,
+                    type: 'line',
+                    borderColor: '#2196f3',
+                    backgroundColor: 'rgba(33,150,243,0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    yAxisID: 'y1'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: { position: 'left', title: { display: true, text: 'Revenue ( ? )' } },
+                y1 : { position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Bookings' } }
+            }
+        }
+    });
+</script>
+{% endblock %}

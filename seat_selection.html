@@ -1,0 +1,382 @@
+﻿{% extends "base.html" %}
+{% block title %}Select Seats - SR Travels{% endblock %}
+{% block extra_css %}
+<style>
+    /* Bus body */
+    .bus-body { background:#f8f9fa; border-radius:0 0 40px 40px; border:2px solid #dee2e6;
+                padding:1rem; max-width:340px; margin:0 auto; }
+    .bus-front { background:linear-gradient(135deg,#d32f2f,#b71c1c); color:#fff;
+                 border-radius:12px 12px 0 0; padding:.6rem 1rem; text-align:center;
+                 max-width:340px; margin:0 auto; font-weight:700; }
+    .seat-row { display:flex; justify-content:center; align-items:center; gap:6px; margin:4px 0; }
+    .seat-aisle { width:24px; }
+
+    /* Seat base styles */
+    .seat {
+        width:40px; height:40px; border-radius:6px 6px 4px 4px;
+        cursor:pointer; display:flex; align-items:center; justify-content:center;
+        font-size:.7rem; font-weight:700; transition:all .15s; position:relative;
+        border:2px solid transparent; user-select:none;
+    }
+    .seat::before { content:''; position:absolute; top:-6px; left:4px; right:4px;
+                    height:6px; background:inherit; border-radius:3px 3px 0 0;
+                    border:2px solid transparent; border-bottom:none; }
+
+    /* Available */
+    .seat.available { background:#e8f5e9; color:#2e7d32; border-color:#a5d6a7; }
+    .seat.available::before { background:#e8f5e9; border-color:#a5d6a7; }
+    .seat.available:hover { background:#c8e6c9; transform:scale(1.08); }
+
+    /* Selected */
+    .seat.selected { background:#d32f2f; color:#fff; border-color:#b71c1c; }
+    .seat.selected::before { background:#d32f2f; border-color:#b71c1c; }
+
+    /* Booked by Male */
+    .seat.booked-male { background:#bbdefb; color:#1565c0; border-color:#90caf9; cursor:not-allowed; }
+    .seat.booked-male::before { background:#bbdefb; border-color:#90caf9; }
+
+    /* Booked by Female */
+    .seat.booked-female { background:#fce4ec; color:#880e4f; border-color:#f48fb1; cursor:not-allowed; }
+    .seat.booked-female::before { background:#fce4ec; border-color:#f48fb1; }
+
+    /* Booked (unknown gender) */
+    .seat.booked { background:#e0e0e0; color:#757575; border-color:#bdbdbd; cursor:not-allowed; }
+    .seat.booked::before { background:#e0e0e0; border-color:#bdbdbd; }
+
+    /* Legend */
+    .legend-box { width:22px; height:22px; border-radius:4px; display:inline-block;
+                  vertical-align:middle; border:2px solid transparent; }
+
+    /* Summary card */
+    .summary-card { position:sticky; top:80px; }
+
+    /* Bus image */
+    .bus-detail-img { width:100%; height:160px; object-fit:cover; border-radius:12px; }
+    .bus-detail-placeholder { width:100%; height:160px; background:linear-gradient(135deg,#d32f2f22,#ffc10722);
+                               border-radius:12px; display:flex; align-items:center; justify-content:center; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row g-4">
+
+        <!-- Seat Map -->
+        <div class="col-md-7">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-body p-4">
+
+                    <!-- Bus image -->
+                    {% if bus.image %}
+                        {% if bus.image.startswith('http') %}
+                        <img src="{{ bus.image }}" class="bus-detail-img mb-3" alt="{{ bus.bus_name }}"
+                             onerror="this.style.display='none'">
+                        {% else %}
+                        <img src="{{ url_for('static', filename='uploads/buses/' ~ bus.image) }}"
+                             class="bus-detail-img mb-3" alt="{{ bus.bus_name }}"
+                             onerror="this.style.display='none'">
+                        {% endif %}
+                    {% else %}
+                    <div class="bus-detail-placeholder mb-3">
+                        <i class="fas fa-bus fa-3x text-danger opacity-25"></i>
+                    </div>
+                    {% endif %}
+
+                    <!-- Bus info -->
+                    <div class="d-flex align-items-start justify-content-between mb-3">
+                        <div>
+                            <h5 class="fw-bold mb-1">{{ bus.bus_name }}
+                                <span class="badge bg-{% if bus.bus_type=='sleeper' %}info{% else %}secondary{% endif %} ms-2">
+                                    {{ bus.bus_type|title }}
+                                </span>
+                            </h5>
+                            <div class="text-muted small">
+                                {{ bus.bus_number }}
+                                {% if route %} &middot; {{ route.from_city }} &#8594; {{ route.to_city }}{% endif %}
+                                &middot; {{ travel_date }}
+                            </div>
+                            {% if bus.amenities %}
+                            <div class="mt-1">
+                                {% for a in bus.amenities.split(',')[:4] %}
+                                <span class="badge bg-light text-dark border me-1" style="font-size:.7rem;">{{ a.strip() }}</span>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="text-end">
+                            <div class="text-warning small">
+                                {% for i in range(bus.rating|int) %}&#9733;{% endfor %}
+                                <span class="text-muted ms-1">{{ bus.rating }}</span>
+                            </div>
+                            <div class="text-muted small">{{ bus.total_reviews }} reviews</div>
+                        </div>
+                    </div>
+
+                    <!-- Legend -->
+                    <div class="d-flex gap-3 mb-4 flex-wrap small">
+                        <span>
+                            <span class="legend-box" style="background:#e8f5e9;border-color:#a5d6a7;"></span>
+                            Available
+                        </span>
+                        <span>
+                            <span class="legend-box" style="background:#d32f2f;border-color:#b71c1c;"></span>
+                            Selected
+                        </span>
+                        <span>
+                            <span class="legend-box" style="background:#bbdefb;border-color:#90caf9;"></span>
+                            &#9794; Male Booked
+                        </span>
+                        <span>
+                            <span class="legend-box" style="background:#fce4ec;border-color:#f48fb1;"></span>
+                            &#9792; Female Booked
+                        </span>
+                        <span>
+                            <span class="legend-box" style="background:#e0e0e0;border-color:#bdbdbd;"></span>
+                            Booked
+                        </span>
+                    </div>
+
+                    <!-- Driver -->
+                    <div class="text-center mb-2">
+                        <span class="badge bg-dark px-3 py-2">&#128652; Driver</span>
+                    </div>
+
+                    <!-- Seat grid -->
+                    <div class="bus-front">{{ bus.bus_name }}</div>
+                    <div class="bus-body">
+                        {% if bus.bus_type == 'sleeper' %}
+                            {% for row in range((bus.total_seats // 3) + 1) %}
+                                {% set s1 = row * 3 + 1 %}
+                                {% set s2 = row * 3 + 2 %}
+                                {% set s3 = row * 3 + 3 %}
+                                {% if s1 <= bus.total_seats %}
+                                <div class="seat-row">
+                                    {% for sn in [s1, s2] %}
+                                    {% if sn <= bus.total_seats %}
+                                    {% set sn_str = sn|string %}
+                                    {% set gender = seat_genders.get(sn_str, '') %}
+                                    <div class="seat {% if sn_str in booked_seats %}{% if gender == 'female' %}booked-female{% elif gender == 'male' %}booked-male{% else %}booked{% endif %}{% else %}available{% endif %}"
+                                         data-seat="{{ sn_str }}"
+                                         onclick="toggleSeat(this)"
+                                         title="Seat {{ sn_str }}{% if sn_str in booked_seats %} — {% if gender == 'female' %}Female{% elif gender == 'male' %}Male{% else %}Booked{% endif %}{% endif %}">
+                                        {% if sn_str in booked_seats %}
+                                            {% if gender == 'female' %}&#9792;{% elif gender == 'male' %}&#9794;{% else %}&#10005;{% endif %}
+                                        {% else %}
+                                            {{ sn_str }}
+                                        {% endif %}
+                                    </div>
+                                    {% endif %}
+                                    {% endfor %}
+                                    <div class="seat-aisle"></div>
+                                    {% if s3 <= bus.total_seats %}
+                                    {% set s3_str = s3|string %}
+                                    {% set gender3 = seat_genders.get(s3_str, '') %}
+                                    <div class="seat {% if s3_str in booked_seats %}{% if gender3 == 'female' %}booked-female{% elif gender3 == 'male' %}booked-male{% else %}booked{% endif %}{% else %}available{% endif %}"
+                                         data-seat="{{ s3_str }}"
+                                         onclick="toggleSeat(this)"
+                                         title="Seat {{ s3_str }}{% if s3_str in booked_seats %} — {% if gender3 == 'female' %}Female{% elif gender3 == 'male' %}Male{% else %}Booked{% endif %}{% endif %}">
+                                        {% if s3_str in booked_seats %}
+                                            {% if gender3 == 'female' %}&#9792;{% elif gender3 == 'male' %}&#9794;{% else %}&#10005;{% endif %}
+                                        {% else %}
+                                            {{ s3_str }}
+                                        {% endif %}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+                            {% endfor %}
+                        {% else %}
+                            {% for row in range((bus.total_seats // 4) + 1) %}
+                                {% set s1 = row * 4 + 1 %}
+                                {% set s2 = row * 4 + 2 %}
+                                {% set s3 = row * 4 + 3 %}
+                                {% set s4 = row * 4 + 4 %}
+                                {% if s1 <= bus.total_seats %}
+                                <div class="seat-row">
+                                    {% for sn in [s1, s2] %}
+                                    {% if sn <= bus.total_seats %}
+                                    {% set sn_str = sn|string %}
+                                    {% set gender = seat_genders.get(sn_str, '') %}
+                                    <div class="seat {% if sn_str in booked_seats %}{% if gender == 'female' %}booked-female{% elif gender == 'male' %}booked-male{% else %}booked{% endif %}{% else %}available{% endif %}"
+                                         data-seat="{{ sn_str }}"
+                                         onclick="toggleSeat(this)"
+                                         title="Seat {{ sn_str }}{% if sn_str in booked_seats %} — {% if gender == 'female' %}Female{% elif gender == 'male' %}Male{% else %}Booked{% endif %}{% endif %}">
+                                        {% if sn_str in booked_seats %}
+                                            {% if gender == 'female' %}&#9792;{% elif gender == 'male' %}&#9794;{% else %}&#10005;{% endif %}
+                                        {% else %}
+                                            {{ sn_str }}
+                                        {% endif %}
+                                    </div>
+                                    {% endif %}
+                                    {% endfor %}
+                                    <div class="seat-aisle"></div>
+                                    {% for sn in [s3, s4] %}
+                                    {% if sn <= bus.total_seats %}
+                                    {% set sn_str = sn|string %}
+                                    {% set gender = seat_genders.get(sn_str, '') %}
+                                    <div class="seat {% if sn_str in booked_seats %}{% if gender == 'female' %}booked-female{% elif gender == 'male' %}booked-male{% else %}booked{% endif %}{% else %}available{% endif %}"
+                                         data-seat="{{ sn_str }}"
+                                         onclick="toggleSeat(this)"
+                                         title="Seat {{ sn_str }}{% if sn_str in booked_seats %} — {% if gender == 'female' %}Female{% elif gender == 'male' %}Male{% else %}Booked{% endif %}{% endif %}">
+                                        {% if sn_str in booked_seats %}
+                                            {% if gender == 'female' %}&#9792;{% elif gender == 'male' %}&#9794;{% else %}&#10005;{% endif %}
+                                        {% else %}
+                                            {{ sn_str }}
+                                        {% endif %}
+                                    </div>
+                                    {% endif %}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary -->
+        <div class="col-md-5">
+            <div class="card shadow-sm border-0 rounded-3 summary-card">
+                <div class="card-body p-4">
+                    <h6 class="fw-bold mb-3">Booking Summary</h6>
+
+                    <div class="bg-light rounded p-3 mb-3">
+                        <div class="text-muted small">Selected Seats</div>
+                        <div id="selected-display" class="fw-bold text-danger">None</div>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-1 small">
+                        <span class="text-muted">Fare per seat</span>
+                        <span class="fw-semibold">Rs. {{ route.fare if route else '—' }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="fw-bold">Total</span>
+                        <span class="fw-bold text-danger fs-5" id="total-amount">Rs. 0</span>
+                    </div>
+
+                    {% if current_user.is_authenticated %}
+                    <form method="POST" action="{{ url_for('booking.create') }}" id="booking-form">
+                        <input type="hidden" name="bus_id" value="{{ bus.id }}">
+                        <input type="hidden" name="route_id" value="{{ route.id if route else '' }}">
+                        <input type="hidden" name="travel_date" value="{{ travel_date }}">
+                        <div id="seat-inputs"></div>
+
+                        <!-- Passenger details -->
+                        <div id="passenger-section" style="display:none;">
+                            <hr>
+                            <h6 class="fw-bold small mb-2">Passenger Details</h6>
+                            <div id="passenger-forms"></div>
+                        </div>
+
+                        <button type="submit" class="btn btn-danger w-100 py-2 fw-semibold mt-2"
+                                id="book-btn" disabled>
+                            Proceed to Payment
+                        </button>
+                    </form>
+                    {% else %}
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-danger w-100 py-2 fw-semibold">
+                        Login to Book
+                    </a>
+                    {% endif %}
+
+                    <div class="text-center mt-3 small text-muted">
+                        <i class="fas fa-shield-alt text-success me-1"></i>Secure &amp; encrypted
+                    </div>
+
+                    <!-- Seat stats -->
+                    <hr>
+                    <div class="row g-2 text-center small">
+                        <div class="col-4">
+                            <div class="fw-bold text-success">{{ bus.total_seats - booked_seats|length }}</div>
+                            <div class="text-muted">Available</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="fw-bold" style="color:#1565c0;">{{ male_count }}</div>
+                            <div class="text-muted">&#9794; Male</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="fw-bold" style="color:#880e4f;">{{ female_count }}</div>
+                            <div class="text-muted">&#9792; Female</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const fare = parseFloat("{{ route.fare if route else 0 }}") || 0;
+    let selected = [];
+
+    function toggleSeat(el) {
+        if (el.classList.contains('booked') ||
+            el.classList.contains('booked-male') ||
+            el.classList.contains('booked-female')) return;
+        const seat = el.dataset.seat;
+        if (el.classList.contains('selected')) {
+            el.classList.replace('selected', 'available');
+            selected = selected.filter(s => s !== seat);
+        } else {
+            el.classList.replace('available', 'selected');
+            selected.push(seat);
+        }
+        updateSummary();
+    }
+
+    function updateSummary() {
+        document.getElementById('selected-display').textContent =
+            selected.length ? selected.join(', ') : 'None';
+        document.getElementById('total-amount').textContent =
+            'Rs. ' + (fare * selected.length).toFixed(2);
+        const btn = document.getElementById('book-btn');
+        if (btn) btn.disabled = selected.length === 0;
+
+        const inputs = document.getElementById('seat-inputs');
+        if (inputs) {
+            inputs.innerHTML = '';
+            selected.forEach(s => {
+                const inp = document.createElement('input');
+                inp.type = 'hidden'; inp.name = 'seats'; inp.value = s;
+                inputs.appendChild(inp);
+            });
+        }
+
+        // Passenger forms
+        const paxSection = document.getElementById('passenger-section');
+        const paxForms = document.getElementById('passenger-forms');
+        if (paxSection && paxForms) {
+            if (selected.length > 0) {
+                paxSection.style.display = 'block';
+                paxForms.innerHTML = '';
+                selected.forEach((seat, i) => {
+                    paxForms.innerHTML += `
+                    <div class="border rounded p-2 mb-2 small">
+                        <div class="fw-semibold mb-1">Seat ${seat}</div>
+                        <input type="text" name="pax_name_${i}" class="form-control form-control-sm mb-1"
+                               placeholder="Passenger name" required>
+                        <div class="row g-1">
+                            <div class="col-6">
+                                <input type="number" name="pax_age_${i}" class="form-control form-control-sm"
+                                       placeholder="Age" min="1" max="120">
+                            </div>
+                            <div class="col-6">
+                                <select name="pax_gender_${i}" class="form-select form-select-sm">
+                                    <option value="male">&#9794; Male</option>
+                                    <option value="female">&#9792; Female</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>`;
+                });
+            } else {
+                paxSection.style.display = 'none';
+            }
+        }
+    }
+</script>
+{% endblock %}

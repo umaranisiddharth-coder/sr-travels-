@@ -1,0 +1,56 @@
+﻿{% extends "base.html" %}
+{% block title %}Manage Bookings - Admin{% endblock %}
+{% block extra_css %}
+<style>
+    .sidebar{background:#1a1a2e;min-height:calc(100vh - 56px);padding:1rem 0;}
+    .sidebar a{color:#ccc;display:block;padding:.6rem 1.2rem;text-decoration:none;}
+    .sidebar a:hover,.sidebar a.active{background:#d32f2f;color:#fff;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="container-fluid p-0">
+  <div class="row g-0">
+    {% include 'admin/_sidebar.html' %}
+    <div class="col-md-10 p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="fw-bold mb-0">Bookings <span class="badge bg-secondary">{{ bookings.total }}</span></h4>
+        <div>
+          <a href="?status=pending" class="btn btn-sm btn-outline-warning me-1">Pending</a>
+          <a href="?status=confirmed" class="btn btn-sm btn-outline-success me-1">Confirmed</a>
+          <a href="?status=cancelled" class="btn btn-sm btn-outline-danger me-1">Cancelled</a>
+          <a href="{{ url_for('admin.bookings') }}" class="btn btn-sm btn-outline-secondary">All</a>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small">
+          <thead class="table-dark">
+            <tr><th>Booking ID</th><th>User</th><th>Route</th><th>Date</th><th>Seats</th><th>Amount</th><th>Status</th><th>Payment</th></tr>
+          </thead>
+          <tbody>
+            {% for b in bookings.items %}
+            <tr>
+              <td class="fw-semibold">{{ b.booking_id }}</td>
+              <td>{{ b._user.full_name if b._user else 'N/A' }}</td>
+              <td>{{ b._route.from_city ~ ' → ' ~ b._route.to_city if b._route else '—' }}</td>
+              <td>{{ b.travel_date }}</td>
+              <td>{{ b.seats_booked }}</td>
+              <td class="text-danger fw-bold">&#8377;{{ b.total_amount }}</td>
+              <td><span class="badge bg-{% if b.booking_status=='confirmed' %}success{% elif b.booking_status=='cancelled' %}danger{% else %}warning{% endif %}">{{ b.booking_status|title }}</span></td>
+              <td><span class="badge bg-{% if b.payment_status=='paid' %}success{% elif b.payment_status=='failed' %}danger{% else %}secondary{% endif %}">{{ b.payment_status|title }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if bookings.pages > 1 %}
+      <nav><ul class="pagination pagination-sm">
+        {% for p in bookings.iter_pages(left_edge=1,right_edge=1,left_current=2,right_current=2) %}
+          {% if p %}<li class="page-item {% if p==bookings.page %}active{% endif %}"><a class="page-link" href="?page={{ p }}">{{ p }}</a></li>
+          {% else %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+        {% endfor %}
+      </ul></nav>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

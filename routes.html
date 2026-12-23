@@ -1,0 +1,76 @@
+﻿{% extends "base.html" %}
+{% block title %}Manage Routes - Admin{% endblock %}
+{% block extra_css %}
+<style>
+    .sidebar{background:#1a1a2e;min-height:calc(100vh - 56px);padding:1rem 0;}
+    .sidebar a{color:#ccc;display:block;padding:.6rem 1.2rem;text-decoration:none;}
+    .sidebar a:hover,.sidebar a.active{background:#d32f2f;color:#fff;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="container-fluid p-0">
+  <div class="row g-0">
+    {% include 'admin/_sidebar.html' %}
+    <div class="col-md-10 p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="fw-bold mb-0">Routes <span class="badge bg-secondary">{{ routes.total }}</span></h4>
+        <a href="{{ url_for('admin.add_route') }}" class="btn btn-danger">
+          <i class="fas fa-plus me-1"></i>Add Route
+        </a>
+      </div>
+      <form method="GET" class="row g-2 mb-3">
+        <div class="col-md-4">
+          <input type="text" name="q" class="form-control" placeholder="Search city..." value="{{ q }}">
+        </div>
+        <div class="col-auto">
+          <button type="submit" class="btn btn-outline-danger">Search</button>
+          <a href="{{ url_for('admin.routes') }}" class="btn btn-outline-secondary ms-1">Clear</a>
+        </div>
+      </form>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small">
+          <thead class="table-dark">
+            <tr><th>From</th><th>To</th><th>Bus</th><th>Departure</th><th>Arrival</th><th>Duration</th><th>Fare</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            {% for route in routes.items %}
+            <tr>
+              <td class="fw-semibold">{{ route.from_city }}</td>
+              <td class="fw-semibold">{{ route.to_city }}</td>
+              <td>{{ route.bus.bus_name if route.bus else '—' }}
+                <div class="text-muted" style="font-size:.75rem;">{{ route.bus.bus_number if route.bus else '' }}</div>
+              </td>
+              <td>{{ route.departure_time }}</td>
+              <td>{{ route.arrival_time }}</td>
+              <td class="text-muted">{{ route.duration or '—' }}</td>
+              <td class="text-danger fw-bold">&#8377;{{ route.fare }}</td>
+              <td>
+                <a href="{{ url_for('admin.edit_route', route_id=route.id) }}"
+                   class="btn btn-sm btn-outline-primary me-1"><i class="fas fa-edit"></i></a>
+                <form method="POST" action="{{ url_for('admin.delete_route', route_id=route.id) }}"
+                      class="d-inline" onsubmit="return confirm('Delete this route?')">
+                  <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if routes.pages > 1 %}
+      <nav><ul class="pagination pagination-sm">
+        {% for p in routes.iter_pages(left_edge=1,right_edge=1,left_current=2,right_current=2) %}
+          {% if p %}
+            <li class="page-item {% if p==routes.page %}active{% endif %}">
+              <a class="page-link" href="?page={{ p }}&q={{ q }}">{{ p }}</a>
+            </li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">…</span></li>
+          {% endif %}
+        {% endfor %}
+      </ul></nav>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

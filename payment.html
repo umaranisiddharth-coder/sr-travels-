@@ -1,0 +1,415 @@
+{% extends "base.html" %}
+{% block title %}Hotel Payment - SR Travels{% endblock %}
+{% block extra_css %}
+<style>
+.pay-card{border-radius:16px;border:none;box-shadow:0 4px 20px rgba(0,0,0,.08);}
+.pay-header{background:linear-gradient(135deg,#d32f2f,#b71c1c);color:#fff;border-radius:16px 16px 0 0;padding:1.2rem 1.5rem;}
+.bill-row{display:flex;justify-content:space-between;padding:.45rem 0;border-bottom:1px solid #f5f5f5;font-size:.9rem;}
+.bill-row:last-child{border-bottom:none;}
+.bill-total{font-size:1.1rem;font-weight:800;color:#d32f2f;border-top:2px solid #d32f2f;padding-top:.6rem;margin-top:.4rem;}
+.method-btn{border:2px solid #e0e0e0;border-radius:12px;padding:.9rem 1rem;cursor:pointer;transition:all .2s;background:#fff;width:100%;text-align:left;display:flex;align-items:center;gap:.8rem;}
+.method-btn:hover,.method-btn.active{border-color:#d32f2f;background:#fff5f5;}
+.method-btn .icon{font-size:1.6rem;width:36px;text-align:center;}
+.method-btn .label{font-weight:600;font-size:.9rem;}
+.method-btn .sub{font-size:.75rem;color:#888;}
+.tab-pane-area{display:none;}
+.tab-pane-area.active{display:block;}
+.qr-box{border:2px dashed #d32f2f;border-radius:12px;padding:1.2rem;text-align:center;background:#fff9f9;}
+.upi-id{background:#f5f5f5;border-radius:8px;padding:.5rem 1rem;font-family:monospace;font-size:.9rem;}
+.razorpay-btn{background:#072654;color:#fff;border:none;border-radius:10px;padding:.8rem 1.5rem;font-weight:700;font-size:1rem;display:flex;align-items:center;gap:.6rem;width:100%;justify-content:center;cursor:pointer;}
+.razorpay-btn:hover{background:#0a3a7a;color:#fff;}
+.timer-box{background:#fff3e0;border:1px solid #ffcc80;border-radius:8px;padding:.4rem .8rem;font-weight:600;color:#e65100;font-size:.85rem;}
+.hotel-img-sm{width:100%;height:130px;object-fit:cover;border-radius:10px;}
+.step-num{background:#d32f2f;color:#fff;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;flex-shrink:0;}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+<div class="row justify-content-center g-4">
+
+    <!-- LEFT: Booking Summary -->
+    <div class="col-md-4">
+        <div class="pay-card card h-100">
+            <div class="pay-header">
+                <h6 class="mb-0 fw-bold"><i class="fas fa-hotel me-2"></i>Hotel Booking Summary</h6>
+            </div>
+            <div class="card-body p-3">
+
+                {% if hotel and hotel.image_url %}
+                <img src="{{ hotel.image_url }}" class="hotel-img-sm mb-3"
+                     alt="{{ hotel.hotel_name }}"
+                     onerror="this.style.display='none'">
+                {% endif %}
+
+                <div class="bill-row">
+                    <span class="text-muted">Booking ID</span>
+                    <span class="fw-semibold text-danger">{{ booking.booking_id }}</span>
+                </div>
+                {% if hotel %}
+                <div class="bill-row">
+                    <span class="text-muted">Hotel</span>
+                    <span class="fw-semibold">{{ hotel.hotel_name }}</span>
+                </div>
+                <div class="bill-row">
+                    <span class="text-muted">City</span>
+                    <span>{{ hotel.city }}</span>
+                </div>
+                {% endif %}
+                <div class="bill-row">
+                    <span class="text-muted">Check-in</span>
+                    <span class="fw-semibold">{{ booking.check_in }}</span>
+                </div>
+                <div class="bill-row">
+                    <span class="text-muted">Check-out</span>
+                    <span class="fw-semibold">{{ booking.check_out }}</span>
+                </div>
+                <div class="bill-row">
+                    <span class="text-muted">Guests</span>
+                    <span>{{ booking.guests }}</span>
+                </div>
+                <div class="bill-row">
+                    <span class="text-muted">Room Type</span>
+                    <span class="text-capitalize">{{ booking.room_type }}</span>
+                </div>
+
+                <hr class="my-2">
+
+                <div class="bill-row">
+                    <span class="text-muted">Room Charges</span>
+                    <span>&#8377;{{ "%.2f"|format(bill.base) }}</span>
+                </div>
+                <div class="bill-row">
+                    <span class="text-muted">GST (12%)</span>
+                    <span>&#8377;{{ "%.2f"|format(bill.gst) }}</span>
+                </div>
+                <div class="bill-row bill-total">
+                    <span>Total Payable</span>
+                    <span>&#8377;{{ "%.2f"|format(bill.total) }}</span>
+                </div>
+
+                <div class="timer-box mt-3 d-flex align-items-center gap-2">
+                    <i class="fas fa-clock"></i>
+                    Complete in <span id="timer" class="ms-1 fw-bold">15:00</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT: Payment Options -->
+    <div class="col-md-7">
+        <div class="pay-card card">
+            <div class="pay-header">
+                <h6 class="mb-0 fw-bold"><i class="fas fa-lock me-2"></i>Choose Payment Method</h6>
+                <div class="small opacity-75 mt-1">256-bit SSL &middot; All payments are secure</div>
+            </div>
+            <div class="card-body p-3">
+
+                <!-- Method buttons -->
+                <div class="d-flex flex-column gap-2 mb-3">
+                    <button class="method-btn active" onclick="showTab('razorpay',this)">
+                        <span class="icon">&#128179;</span>
+                        <div><div class="label">Razorpay</div><div class="sub">Cards, Net Banking, Wallets, UPI</div></div>
+                        <span class="ms-auto badge bg-success">Recommended</span>
+                    </button>
+                    <button class="method-btn" onclick="showTab('qr',this)">
+                        <span class="icon">&#128241;</span>
+                        <div><div class="label">Scan QR Code</div><div class="sub">GPay, PhonePe, Paytm, any UPI app</div></div>
+                    </button>
+                    <button class="method-btn" onclick="showTab('upi',this)">
+                        <span class="icon">&#9889;</span>
+                        <div><div class="label">UPI / GPay / PhonePe</div><div class="sub">Enter UPI ID or open app directly</div></div>
+                    </button>
+                    <button class="method-btn" onclick="showTab('link',this)">
+                        <span class="icon">&#128279;</span>
+                        <div><div class="label">Razorpay Payment Link</div><div class="sub">Direct payment page</div></div>
+                    </button>
+                </div>
+
+                <!-- ── Tab: Razorpay SDK ── -->
+                <div id="tab-razorpay" class="tab-pane-area active">
+                    <div class="text-center py-3">
+                        <div class="mb-3">
+                            <img src="https://razorpay.com/favicon.ico" height="32" class="me-2">
+                            <span class="fw-bold fs-5">Pay &#8377;{{ "%.2f"|format(bill.total) }}</span>
+                        </div>
+                        <p class="text-muted small mb-3">
+                            Supports Credit/Debit Cards, Net Banking, UPI, Wallets, EMI
+                        </p>
+                        <button class="razorpay-btn" id="rzp-btn" onclick="payRazorpay()">
+                            <i class="fas fa-bolt"></i>
+                            Pay &#8377;{{ "%.2f"|format(bill.total) }} with Razorpay
+                        </button>
+                        <div class="mt-3 d-flex justify-content-center gap-3 flex-wrap">
+                            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Mastercard-logo.svg/100px-Mastercard-logo.svg.png" height="22" alt="Mastercard">
+                            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Visa_Inc._logo.svg/100px-Visa_Inc._logo.svg.png" height="22" alt="Visa">
+                            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Google_Pay_Logo.svg/100px-Google_Pay_Logo.svg.png" height="22" alt="GPay">
+                            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/PhonePe_Logo.svg/100px-PhonePe_Logo.svg.png" height="22" alt="PhonePe">
+                        </div>
+                        <div class="text-muted small mt-3">
+                            <i class="fas fa-shield-alt text-success me-1"></i>
+                            Secured by Razorpay &middot; 256-bit SSL
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── Tab: QR Code ── -->
+                <div id="tab-qr" class="tab-pane-area">
+                    <div class="row g-3 align-items-start">
+                        <div class="col-md-5 text-center">
+                            <div class="qr-box">
+                                <div class="fw-bold text-danger mb-1">Scan &amp; Pay</div>
+                                <div class="fs-4 fw-bold mb-2">&#8377;{{ "%.2f"|format(bill.total) }}</div>
+                                <!-- QR with exact amount pre-filled -->
+                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=upi://pay?pa=srtoursandtravels8305%40razorpay%26pn=SR+Travels%26am={{ bill.total }}%26cu=INR%26tn=Hotel+{{ booking.booking_id }}&color=d32f2f&bgcolor=ffffff"
+                                     alt="UPI QR" class="rounded mb-2" style="width:200px;height:200px;">
+                                <div class="d-flex justify-content-center gap-2 mb-1">
+                                    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Google_Pay_Logo.svg/60px-Google_Pay_Logo.svg.png" height="20" alt="GPay">
+                                    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/PhonePe_Logo.svg/60px-PhonePe_Logo.svg.png" height="20" alt="PhonePe">
+                                    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Paytm_Logo_%28standalone%29.svg/60px-Paytm_Logo_%28standalone%29.svg.png" height="20" alt="Paytm">
+                                </div>
+                                <div class="text-muted" style="font-size:.72rem;">
+                                    Ref: Hotel-{{ booking.booking_id }}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-7">
+                            <div id="qr-waiting">
+                                <div class="d-flex align-items-center gap-2 mb-3">
+                                    <div class="spinner-border spinner-border-sm text-danger"></div>
+                                    <span class="fw-semibold">Waiting for payment...</span>
+                                </div>
+                                <ol class="small text-muted ps-3 mb-3">
+                                    <li class="mb-1">Open GPay / PhonePe / Paytm</li>
+                                    <li class="mb-1">Tap <strong>Scan QR</strong> and scan the code</li>
+                                    <li class="mb-1">Amount <strong class="text-danger">&#8377;{{ "%.2f"|format(bill.total) }}</strong> is pre-filled</li>
+                                    <li>Come back here after payment</li>
+                                </ol>
+                                <div class="bg-light rounded p-2 small text-muted">
+                                    Auto-checking every 5 seconds
+                                    <span id="check-count" class="ms-1 text-danger fw-bold"></span>
+                                </div>
+                            </div>
+                            <div id="qr-manual" style="display:none;" class="mt-2">
+                                <div class="alert alert-warning small py-2">
+                                    <i class="fas fa-info-circle me-1"></i>Already paid? Click below.
+                                </div>
+                                <button class="btn btn-success w-100 fw-semibold" onclick="confirmPaid('qr')">
+                                    &#9989; I have paid &mdash; Confirm Booking
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── Tab: UPI ── -->
+                <div id="tab-upi" class="tab-pane-area">
+                    <div class="text-center py-2">
+                        <h6 class="fw-bold mb-3">Pay via UPI</h6>
+                        <div class="mb-3">
+                            <div class="text-muted small mb-1">UPI ID</div>
+                            <div class="d-flex align-items-center justify-content-center gap-2">
+                                <span class="upi-id">srtoursandtravels8305@razorpay</span>
+                                <button class="btn btn-sm btn-outline-secondary" onclick="copyUPI(this)">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <a href="upi://pay?pa=srtoursandtravels8305@razorpay&pn=SR+Travels&am={{ bill.total }}&cu=INR&tn=Hotel+{{ booking.booking_id }}"
+                                   class="btn btn-outline-primary w-100 btn-sm">
+                                    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Google_Pay_Logo.svg/60px-Google_Pay_Logo.svg.png" height="18"> GPay
+                                </a>
+                            </div>
+                            <div class="col-6">
+                                <a href="phonepe://pay?pa=srtoursandtravels8305@razorpay&pn=SR+Travels&am={{ bill.total }}&cu=INR"
+                                   class="btn btn-outline-primary w-100 btn-sm">
+                                    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/PhonePe_Logo.svg/60px-PhonePe_Logo.svg.png" height="18"> PhonePe
+                                </a>
+                            </div>
+                        </div>
+                        <div class="bg-light rounded-3 p-3 text-start small mb-3">
+                            <div class="d-flex gap-2 mb-1"><span class="step-num">1</span> Open any UPI app</div>
+                            <div class="d-flex gap-2 mb-1"><span class="step-num">2</span> Send <strong>&#8377;{{ "%.2f"|format(bill.total) }}</strong> to the UPI ID above</div>
+                            <div class="d-flex gap-2"><span class="step-num">3</span> Add remark: <strong class="ms-1">Hotel-{{ booking.booking_id }}</strong></div>
+                        </div>
+                        <button class="btn btn-success w-100 fw-semibold" onclick="confirmPaid('upi')">
+                            &#9989; I have paid &mdash; Confirm Booking
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ── Tab: Razorpay Link ── -->
+                <div id="tab-link" class="tab-pane-area">
+                    <div class="text-center py-3">
+                        <i class="fas fa-link fa-2x text-primary mb-2 d-block"></i>
+                        <h6 class="fw-bold">Pay via Razorpay Link</h6>
+                        <p class="text-muted small">Opens Razorpay's secure payment page</p>
+                        <a href="https://razorpay.me/@srtoursandtravels8305?amount={{ (bill.total * 100)|int }}"
+                           target="_blank"
+                           class="razorpay-btn text-decoration-none d-flex mb-3"
+                           onclick="setTimeout(()=>document.getElementById('link-confirm').style.display='block',3000)">
+                            <i class="fas fa-external-link-alt"></i>
+                            Open Razorpay &mdash; Pay &#8377;{{ "%.2f"|format(bill.total) }}
+                        </a>
+                        <div id="link-confirm" style="display:none;" class="mt-3">
+                            <button class="btn btn-success px-4" onclick="confirmPaid('razorpay_link')">
+                                &#9989; I have paid &mdash; Confirm Booking
+                            </button>
+                        </div>
+                        <div class="text-muted small mt-3">
+                            <i class="fas fa-shield-alt text-success me-1"></i>
+                            Secured by Razorpay &middot; 256-bit SSL
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── Confirmed state ── -->
+                <div class="text-center py-3" id="confirmed-box" style="display:none;">
+                    <div style="font-size:3.5rem;">&#9989;</div>
+                    <h5 class="fw-bold mt-2">Payment Submitted!</h5>
+                    <p class="text-muted small">Confirming your hotel booking...</p>
+                    <form method="POST"
+                          action="{{ url_for('hotels.confirm_payment', booking_id=booking.id) }}"
+                          id="confirm-form">
+                        <input type="hidden" name="method" id="pay-method" value="upi">
+                        <button type="submit" class="btn btn-danger px-4 fw-semibold">
+                            Confirm &amp; View Booking
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+</div>
+</div>
+
+<!-- Hidden Razorpay callback form -->
+<form method="POST"
+      action="{{ url_for('hotels.razorpay_callback', booking_id=booking.id) }}"
+      id="rzp-callback-form" style="display:none;">
+    <input type="hidden" name="razorpay_order_id"   id="rzp_order_id">
+    <input type="hidden" name="razorpay_payment_id"  id="rzp_payment_id">
+    <input type="hidden" name="razorpay_signature"   id="rzp_signature">
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+// ── Tab switching ──────────────────────────────────────────────────────────────
+function showTab(tab, btn) {
+    document.querySelectorAll('.tab-pane-area').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.method-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    btn.classList.add('active');
+    document.getElementById('confirmed-box').style.display = 'none';
+    if (tab === 'qr') startQRPolling();
+}
+
+// ── Manual confirm ─────────────────────────────────────────────────────────────
+function confirmPaid(method) {
+    if (qrPollInterval) clearInterval(qrPollInterval);
+    document.querySelectorAll('.tab-pane-area').forEach(el => el.classList.remove('active'));
+    document.getElementById('pay-method').value = method;
+    document.getElementById('confirmed-box').style.display = 'block';
+}
+
+// ── Copy UPI ID ────────────────────────────────────────────────────────────────
+function copyUPI(btn) {
+    navigator.clipboard.writeText('srtoursandtravels8305@razorpay');
+    btn.innerHTML = '<i class="fas fa-check text-success"></i>';
+    setTimeout(() => btn.innerHTML = '<i class="fas fa-copy"></i>', 2000);
+}
+
+// ── QR polling ─────────────────────────────────────────────────────────────────
+let qrPollInterval = null, qrChecks = 0;
+function startQRPolling() {
+    if (qrPollInterval) return;
+    qrChecks = 0;
+    qrPollInterval = setInterval(() => {
+        qrChecks++;
+        const el = document.getElementById('check-count');
+        if (el) el.textContent = '(check #' + qrChecks + ')';
+        if (qrChecks >= 3) {
+            document.getElementById('qr-manual').style.display = 'block';
+        }
+    }, 5000);
+}
+
+// ── Razorpay SDK payment ───────────────────────────────────────────────────────
+function payRazorpay() {
+    const btn = document.getElementById('rzp-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Opening Razorpay...';
+
+    fetch('{{ url_for("hotels.create_razorpay_order", booking_id=booking.id) }}', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({})
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.error) {
+            // Fallback to payment link
+            window.open('https://razorpay.me/@srtoursandtravels8305?amount={{ (bill.total * 100)|int }}', '_blank');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-bolt me-2"></i>Pay &#8377;{{ "%.2f"|format(bill.total) }} with Razorpay';
+            return;
+        }
+
+        const options = {
+            key: '{{ razorpay_key }}',
+            amount: data.amount,
+            currency: data.currency,
+            order_id: data.order_id,
+            name: 'SR Travels',
+            description: 'Hotel Booking — {{ booking.booking_id }}',
+            image: 'https://via.placeholder.com/60x60/d32f2f/ffffff?text=SR',
+            handler: function(response) {
+                // Signature verified on server
+                document.getElementById('rzp_order_id').value   = response.razorpay_order_id;
+                document.getElementById('rzp_payment_id').value = response.razorpay_payment_id;
+                document.getElementById('rzp_signature').value  = response.razorpay_signature;
+                document.getElementById('rzp-callback-form').submit();
+            },
+            prefill: {
+                name:    '{{ current_user.full_name }}',
+                email:   '{{ current_user.email }}',
+                contact: '{{ current_user.phone or "" }}'
+            },
+            notes: {
+                booking_id: '{{ booking.booking_id }}',
+                hotel:      '{{ hotel.hotel_name if hotel else "" }}'
+            },
+            theme: { color: '#d32f2f' },
+            modal: {
+                ondismiss: function() {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-bolt me-2"></i>Pay &#8377;{{ "%.2f"|format(bill.total) }} with Razorpay';
+                }
+            }
+        };
+        new Razorpay(options).open();
+    })
+    .catch(() => {
+        window.open('https://razorpay.me/@srtoursandtravels8305?amount={{ (bill.total * 100)|int }}', '_blank');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-bolt me-2"></i>Pay &#8377;{{ "%.2f"|format(bill.total) }} with Razorpay';
+    });
+}
+
+// ── Countdown timer ────────────────────────────────────────────────────────────
+let secs = 15 * 60;
+const timerEl = document.getElementById('timer');
+const iv = setInterval(() => {
+    secs--;
+    if (secs <= 0) { clearInterval(iv); timerEl.textContent = 'Expired'; return; }
+    timerEl.textContent = String(Math.floor(secs/60)).padStart(2,'0') + ':' + String(secs%60).padStart(2,'0');
+    if (secs <= 60) timerEl.style.color = '#d32f2f';
+}, 1000);
+</script>
+{% endblock %}

@@ -1,0 +1,109 @@
+﻿{% extends "base.html" %}
+{% block title %}Manage Buses - Admin{% endblock %}
+{% block extra_css %}
+<style>
+    .sidebar{background:#1a1a2e;min-height:calc(100vh - 56px);padding:1rem 0;}
+    .sidebar a{color:#ccc;display:block;padding:.6rem 1.2rem;text-decoration:none;}
+    .sidebar a:hover,.sidebar a.active{background:#d32f2f;color:#fff;}
+    .bus-img{width:60px;height:45px;object-fit:cover;border-radius:6px;background:#eee;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="container-fluid p-0">
+  <div class="row g-0">
+    {% include 'admin/_sidebar.html' %}
+    <div class="col-md-10 p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="fw-bold mb-0">Buses <span class="badge bg-secondary">{{ buses.total }}</span></h4>
+        <a href="{{ url_for('admin.add_bus') }}" class="btn btn-danger">
+          <i class="fas fa-plus me-1"></i>Add Bus
+        </a>
+      </div>
+
+      <!-- Search/filter -->
+      <form method="GET" class="row g-2 mb-3">
+        <div class="col-md-4">
+          <input type="text" name="q" class="form-control" placeholder="Search bus name / number..."
+                 value="{{ q }}">
+        </div>
+        <div class="col-md-3">
+          <select name="status" class="form-select">
+            <option value="">All Status</option>
+            <option value="active" {% if status=='active' %}selected{% endif %}>Active</option>
+            <option value="inactive" {% if status=='inactive' %}selected{% endif %}>Inactive</option>
+            <option value="maintenance" {% if status=='maintenance' %}selected{% endif %}>Maintenance</option>
+          </select>
+        </div>
+        <div class="col-auto">
+          <button type="submit" class="btn btn-outline-danger">Filter</button>
+          <a href="{{ url_for('admin.buses') }}" class="btn btn-outline-secondary ms-1">Clear</a>
+        </div>
+      </form>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small">
+          <thead class="table-dark">
+            <tr><th>Image</th><th>Bus Number</th><th>Name</th><th>Type</th>
+                <th>Seats</th><th>Rating</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            {% for bus in buses.items %}
+            <tr>
+              <td>
+                {% if bus.image %}
+                  {% if bus.image.startswith('http') %}
+                    <img src="{{ bus.image }}" class="bus-img" alt="{{ bus.bus_name }}"
+                         onerror="this.src='https://picsum.photos/id/{{ (bus.id % 50)+10 }}/60/45'">
+                  {% else %}
+                    <img src="{{ url_for('static', filename='uploads/buses/' ~ bus.image) }}"
+                         class="bus-img" alt="{{ bus.bus_name }}"
+                         onerror="this.src='https://picsum.photos/id/{{ (bus.id % 50)+10 }}/60/45'">
+                  {% endif %}
+                {% else %}
+                  <img src="https://picsum.photos/id/{{ (bus.id % 50)+10 }}/60/45"
+                       class="bus-img" alt="{{ bus.bus_name }}">
+                {% endif %}
+              </td>
+              <td class="fw-semibold">{{ bus.bus_number }}</td>
+              <td>{{ bus.bus_name }}<div class="text-muted" style="font-size:.75rem;">{{ bus.operator_name }}</div></td>
+              <td><span class="badge bg-{% if bus.bus_type=='sleeper' %}info{% else %}secondary{% endif %}">{{ bus.bus_type|title }}</span></td>
+              <td>{{ bus.total_seats }}</td>
+              <td>⭐ {{ bus.rating }}</td>
+              <td><span class="badge bg-{% if bus.status=='active' %}success{% elif bus.status=='maintenance' %}warning{% else %}secondary{% endif %}">{{ bus.status|title }}</span></td>
+              <td>
+                <a href="{{ url_for('admin.edit_bus', bus_id=bus.id) }}" class="btn btn-sm btn-outline-primary me-1">
+                  <i class="fas fa-edit"></i>
+                </a>
+                <form method="POST" action="{{ url_for('admin.delete_bus', bus_id=bus.id) }}"
+                      class="d-inline" onsubmit="return confirm('Delete {{ bus.bus_name }}?')">
+                  <button type="submit" class="btn btn-sm btn-outline-danger">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      {% if buses.pages > 1 %}
+      <nav>
+        <ul class="pagination pagination-sm">
+          {% for p in buses.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if p %}
+              <li class="page-item {% if p == buses.page %}active{% endif %}">
+                <a class="page-link" href="?page={{ p }}&q={{ q }}&status={{ status }}">{{ p }}</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+          {% endfor %}
+        </ul>
+      </nav>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Hotels - SR Travels{% endblock %}
+{% block extra_css %}
+<style>
+    .hotel-card { border-radius: 12px; overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; }
+    .hotel-card:hover { transform: translateY(-4px); box-shadow: 0 15px 40px rgba(0,0,0,0.12); }
+    .hotel-img { height: 180px; object-fit: cover; width: 100%; background: #eee; }
+    .stars { color: #ffc107; }
+</style>
+{% endblock %}
+{% block content %}
+<!-- Search Bar -->
+<div class="bg-danger text-white py-4">
+    <div class="container">
+        <form method="GET" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label text-white">City</label>
+                <input type="text" name="city" class="form-control" value="{{ city }}" placeholder="Enter city">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label text-white">Check-in</label>
+                <input type="date" name="check_in" class="form-control" value="{{ check_in }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label text-white">Check-out</label>
+                <input type="date" name="check_out" class="form-control" value="{{ check_out }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label text-white">Guests</label>
+                <input type="number" name="guests" class="form-control" value="{{ guests }}" min="1">
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-warning w-100 fw-semibold">Search Hotels</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="container py-4">
+    <div class="row g-3 mb-3">
+        <div class="col-md-8">
+            <h5 class="fw-bold">
+                {% if city %}Hotels in {{ city }}{% else %}All Hotels{% endif %}
+                <span class="text-muted fw-normal small">({{ hotels|length }} found)</span>
+            </h5>
+        </div>
+        <div class="col-md-4">
+            <select class="form-select" onchange="window.location.search='?city={{ city }}&sort_by='+this.value">
+                <option value="popularity" {% if sort_by=='popularity' %}selected{% endif %}>Sort: Popularity</option>
+                <option value="price_low" {% if sort_by=='price_low' %}selected{% endif %}>Price: Low to High</option>
+                <option value="price_high" {% if sort_by=='price_high' %}selected{% endif %}>Price: High to Low</option>
+                <option value="rating" {% if sort_by=='rating' %}selected{% endif %}>Rating</option>
+            </select>
+        </div>
+    </div>
+
+    {% if hotels %}
+    <div class="row g-4">
+        {% for hotel in hotels %}
+        <div class="col-md-4">
+            <div class="card hotel-card shadow-sm border-0">
+                {% if hotel.image_url %}
+                    <img src="{{ hotel.image_url }}" class="hotel-img" alt="{{ hotel.hotel_name }}">
+                {% else %}
+                    <div class="hotel-img d-flex align-items-center justify-content-center bg-light">
+                        <i class="fas fa-hotel fa-3x text-muted"></i>
+                    </div>
+                {% endif %}
+                <div class="card-body">
+                    <h6 class="fw-bold mb-1">{{ hotel.hotel_name }}</h6>
+                    <div class="text-muted small mb-1">
+                        <i class="fas fa-map-marker-alt text-danger me-1"></i>{{ hotel.city }}
+                    </div>
+                    <div class="stars small mb-2">
+                        {% for i in range(hotel.star_rating) %}★{% endfor %}
+                        <span class="text-muted ms-1">{{ hotel.rating }} ({{ hotel.total_reviews }})</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-muted small">From</span>
+                            <span class="text-danger fw-bold"> ₹{{ hotel.min_price }}</span>
+                            <span class="text-muted small">/night</span>
+                        </div>
+                        <a href="{{ url_for('hotels.detail', hotel_id=hotel.id) }}"
+                           class="btn btn-sm btn-danger">View</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+        <i class="fas fa-hotel fa-3x mb-3"></i>
+        <p>No hotels found. Try a different city.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

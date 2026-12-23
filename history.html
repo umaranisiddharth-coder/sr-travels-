@@ -1,0 +1,52 @@
+﻿{% extends "base.html" %}
+{% block title %}My Bookings - SR Travels{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <h4 class="fw-bold mb-4">My Bookings</h4>
+    {% if bookings %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>Booking ID</th><th>Route</th><th>Date</th>
+                    <th>Seats</th><th>Amount</th><th>Status</th><th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in bookings %}
+                <tr>
+                    <td class="fw-semibold">{{ b.booking_id }}</td>
+                    <td>
+                        {% if b._route %}
+                            {{ b._route.from_city }} → {{ b._route.to_city }}
+                        {% else %}—{% endif %}
+                    </td>
+                    <td>{{ b.travel_date }}</td>
+                    <td>{{ b.seats_booked }}</td>
+                    <td class="text-danger fw-bold">&#8377;{{ b.total_amount }}</td>
+                    <td>
+                        <span class="badge bg-{% if b.booking_status == 'confirmed' %}success{% elif b.booking_status == 'cancelled' %}danger{% else %}warning{% endif %}">
+                            {{ b.booking_status|title }}
+                        </span>
+                    </td>
+                    <td>
+                        <a href="{{ url_for('booking.detail', booking_id=b.id) }}"
+                           class="btn btn-sm btn-outline-danger">View</a>
+                        {% if b.payment_status == 'paid' %}
+                        <a href="{{ url_for('ticket.download', booking_id=b.id) }}"
+                           class="btn btn-sm btn-outline-success" target="_blank">🎫 Ticket</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+        <i class="fas fa-ticket-alt fa-3x mb-3 d-block"></i>
+        No bookings yet. <a href="{{ url_for('buses.search') }}">Search for buses</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
