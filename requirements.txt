@@ -1,0 +1,11 @@
+Flask
+Flask-SQLAlchemy
+Flask-Login
+Flask-Mail
+Flask-SocketIO
+python-dotenv
+razorpay
+gunicorn
+eventlet
+requests
+Pillow
